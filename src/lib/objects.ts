@@ -97,12 +97,61 @@ export type ResetPasswordRequest = {
 export const AddUserFormSchema = z.object({
   email: z.email("Invalid email address"),
   project_ids: z.array(z.number()),
+  permission_ids: z.array(z.number()),
 });
 export type AddUserRequest = z.infer<typeof AddUserFormSchema>;
 
 export type TargetUserRequest = { target_user_id: number };
 export type UserStatusRequest = TargetUserRequest & { status: UserStatus };
-export type UserProjectsRequest = TargetUserRequest & { project_ids: number[] };
+export type UserProjectsRequest = TargetUserRequest & {
+  project_ids: number[];
+  permission_ids: number[];
+};
+
+export const BYTES_PER_MB = 1024 * 1024;
+export const NOTE_QUOTA_LIMITS = {
+  minNotes: 1,
+  maxNotes: 100000,
+  minBytes: BYTES_PER_MB,
+  maxBytes: 2147483647,
+} as const;
+export const NOTE_QUOTA_MAX_MB =
+  Math.floor((NOTE_QUOTA_LIMITS.maxBytes / BYTES_PER_MB) * 100) / 100;
+
+export function megabytesToBytes(value: string): number {
+  return Math.min(
+    Math.round(Number(value) * BYTES_PER_MB),
+    NOTE_QUOTA_LIMITS.maxBytes,
+  );
+}
+
+export const NoteQuotaFormSchema = z.object({
+  max_notes: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, "Enter a whole number")
+    .refine(
+      (value) =>
+        Number(value) >= NOTE_QUOTA_LIMITS.minNotes &&
+        Number(value) <= NOTE_QUOTA_LIMITS.maxNotes,
+      `Between ${NOTE_QUOTA_LIMITS.minNotes} and ${NOTE_QUOTA_LIMITS.maxNotes.toLocaleString("en-US")} notes`,
+    ),
+  max_mb: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter a size in MB, up to 2 decimals")
+    .refine(
+      (value) =>
+        megabytesToBytes(value) >= NOTE_QUOTA_LIMITS.minBytes &&
+        Number(value) <= NOTE_QUOTA_MAX_MB,
+      `Between 1 and ${NOTE_QUOTA_MAX_MB} MB`,
+    ),
+});
+export type NoteQuotaForm = z.infer<typeof NoteQuotaFormSchema>;
+export type NoteQuotaRequest = TargetUserRequest & {
+  max_notes: number;
+  max_bytes: number;
+};
 
 export const PROJECT_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,49}$/;
 

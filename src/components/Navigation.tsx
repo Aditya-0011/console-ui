@@ -7,6 +7,7 @@ import {
   KeyRound,
   LogOut,
   ShieldCheck,
+  Unlink,
   Users,
 } from "lucide-react";
 
@@ -44,6 +45,7 @@ const accountItems: NavigationOption[] = [
 const adminItems: NavigationOption[] = [
   { title: "Users", url: "/admin/users", icon: Users },
   { title: "Projects", url: "/admin/projects", icon: FolderKanban },
+  { title: "Orphaned data", url: "/admin/orphans", icon: Unlink },
 ];
 
 function NavGroup({

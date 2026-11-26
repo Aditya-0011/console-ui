@@ -26,6 +26,7 @@ export const APP_NAME = "Console";
 
 export const API_URLS = {
   auth: readUrl("VITE_AUTH_API_URL"),
+  tools: readUrl("VITE_TOOLS_API_URL"),
 } as const;
 
 export type ServiceList = keyof typeof API_URLS;

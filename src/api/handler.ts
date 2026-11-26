@@ -86,12 +86,16 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
-async function readErrorMessage(res: Response): Promise<string> {
+async function readError(res: Response): Promise<FetchError> {
   const text = (await res.text().catch(() => "")).trim();
   const body = text.startsWith("{") ? parseJsonObject(text) : null;
-  if (typeof body?.message === "string" && body.message) return body.message;
-  if (typeof body?.error === "string" && body.error) return body.error;
-  return text || res.statusText || `Request failed (${res.status})`;
+  let message = text || res.statusText || `Request failed (${res.status})`;
+  if (typeof body?.message === "string" && body.message) {
+    message = body.message;
+  } else if (typeof body?.error === "string" && body.error) {
+    message = body.error;
+  }
+  return new FetchError(message, res.status, body);
 }
 
 export async function apiFetch<TResponse>(
@@ -124,7 +128,7 @@ export async function apiFetch<TResponse>(
   }
 
   if (!res.ok) {
-    throw new FetchError(await readErrorMessage(res), res.status);
+    throw await readError(res);
   }
 
   if (kind === "blob") {

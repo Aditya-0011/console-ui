@@ -59,13 +59,18 @@ export function AddUserDialog({ projects, onCreated }: AddUserDialogProps) {
     handleSubmit,
     reset,
   } = useForm({
-    defaultValues: { email: "", project_ids: [] as number[] },
+    defaultValues: {
+      email: "",
+      project_ids: [] as number[],
+      permission_ids: [] as number[],
+    },
     validators: { onSubmit: AddUserFormSchema },
     onSubmit: async ({ value }) => {
       try {
         const response = await mutateAsync({
           email: value.email.trim(),
           project_ids: value.project_ids,
+          permission_ids: value.permission_ids,
         });
         reset();
         setOpen(false);
@@ -141,12 +146,23 @@ export function AddUserDialog({ projects, onCreated }: AddUserDialogProps) {
             />
             <FormField
               name="project_ids"
-              children={(field) => (
-                <ProjectChecklist
-                  projects={projects}
-                  value={field.state.value}
-                  onChange={(next) => field.handleChange(next)}
-                  disabled={isPending}
+              children={(projectsField) => (
+                <FormField
+                  name="permission_ids"
+                  children={(permissionsField) => (
+                    <ProjectChecklist
+                      projects={projects}
+                      value={{
+                        project_ids: projectsField.state.value,
+                        permission_ids: permissionsField.state.value,
+                      }}
+                      onChange={(next) => {
+                        projectsField.handleChange(next.project_ids);
+                        permissionsField.handleChange(next.permission_ids);
+                      }}
+                      disabled={isPending}
+                    />
+                  )}
                 />
               )}
             />

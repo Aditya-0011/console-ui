@@ -30,7 +30,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { LockedButton } from "@/components/ConfirmButton";
-import { ProjectChecklist } from "@/components/pages/admin/ProjectChecklist";
+import {
+  ProjectChecklist,
+  type ProjectAccess,
+} from "@/components/pages/admin/ProjectChecklist";
 
 type EditProjectsDialogProps = {
   user: User;
@@ -47,6 +50,10 @@ export function EditProjectsDialog({
 }: EditProjectsDialogProps) {
   const [open, setOpen] = useState(false);
   const label = `Edit project access for ${user.email}`;
+  const initialAccess: ProjectAccess = {
+    project_ids: user.project_ids,
+    permission_ids: user.permission_ids ?? [],
+  };
 
   const { mutate, isPending } = useDataMutation<
     UserProjectsRequest,
@@ -64,9 +71,13 @@ export function EditProjectsDialog({
     handleSubmit,
     reset,
   } = useForm({
-    defaultValues: { project_ids: user.project_ids },
+    defaultValues: initialAccess,
     onSubmit: ({ value }) => {
-      mutate({ target_user_id: user.id, project_ids: value.project_ids });
+      mutate({
+        target_user_id: user.id,
+        project_ids: value.project_ids,
+        permission_ids: value.permission_ids,
+      });
     },
   });
 
@@ -86,7 +97,7 @@ export function EditProjectsDialog({
     <Dialog
       open={open}
       onOpenChange={(isOpen) => {
-        if (isOpen) reset({ project_ids: user.project_ids });
+        if (isOpen) reset(initialAccess);
         setOpen(isOpen);
       }}
     >
@@ -119,19 +130,30 @@ export function EditProjectsDialog({
               Project <span className="text-lime-500">access</span>
             </DialogTitle>
             <DialogDescription>
-              Choose which apps{" "}
+              Choose which apps and tools{" "}
               <span className="wrap-anywhere text-white">{user.email}</span> can
               open. This replaces their current access.
             </DialogDescription>
           </DialogHeader>
           <FormField
             name="project_ids"
-            children={(field) => (
-              <ProjectChecklist
-                projects={projects}
-                value={field.state.value}
-                onChange={(next) => field.handleChange(next)}
-                disabled={isPending}
+            children={(projectsField) => (
+              <FormField
+                name="permission_ids"
+                children={(permissionsField) => (
+                  <ProjectChecklist
+                    projects={projects}
+                    value={{
+                      project_ids: projectsField.state.value,
+                      permission_ids: permissionsField.state.value,
+                    }}
+                    onChange={(next) => {
+                      projectsField.handleChange(next.project_ids);
+                      permissionsField.handleChange(next.permission_ids);
+                    }}
+                    disabled={isPending}
+                  />
+                )}
               />
             )}
           />

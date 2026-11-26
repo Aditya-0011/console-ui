@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useDataMutation, useDataQuery } from "@/api/handler";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   UserStatus,
+  failedServices,
+  type DataService,
   type Project,
   type ProjectsResponse,
   type SimpleResponse,
@@ -31,7 +34,19 @@ const EMPTY_PROJECTS: Project[] = [];
 
 export default function Users() {
   const { identity } = useAuth();
+  const queryClient = useQueryClient();
   const [secret, setSecret] = useState<TemporaryPassword | null>(null);
+  const [incomplete, setIncomplete] = useState<Map<number, DataService[]>>(
+    () => new Map(),
+  );
+
+  const markIncomplete = (userId: number, failed: DataService[] | null) =>
+    setIncomplete((current) => {
+      const next = new Map(current);
+      if (failed) next.set(userId, failed);
+      else next.delete(userId);
+      return next;
+    });
 
   const users = useDataQuery<null, UsersResponse>(
     "auth",
@@ -65,7 +80,13 @@ export default function Users() {
     "auth",
     "/admin/users/delete",
     false,
-    { invalidateKey: [USERS_KEY], onSuccess: notify },
+    {
+      invalidateKey: [USERS_KEY],
+      onSuccess: (response, variables) => {
+        notify(response);
+        markIncomplete(variables.target_user_id, null);
+      },
+    },
   );
 
   if (users.isLoading || projects.isLoading) {
@@ -102,7 +123,8 @@ export default function Users() {
         users={userList}
         currentUserId={identity?.user_id}
         projects={projectList}
-        projectNames={new Map(projectList.map((p) => [p.id, p.name]))}
+        projectsById={new Map(projectList.map((p) => [p.id, p]))}
+        incomplete={incomplete}
         isBusy={
           resetPassword.isPending || setStatus.isPending || deleteUser.isPending
         }
@@ -127,7 +149,19 @@ export default function Users() {
                 : UserStatus.Disabled,
           })
         }
-        onDelete={(user) => deleteUser.mutate({ target_user_id: user.id })}
+        onDelete={(user) =>
+          deleteUser.mutate(
+            { target_user_id: user.id },
+            {
+              onError: (error) => {
+                const failed = failedServices(error);
+                if (failed.length === 0) return;
+                markIncomplete(user.id, failed);
+                void queryClient.invalidateQueries({ queryKey: USERS_KEY });
+              },
+            },
+          )
+        }
       />
 
       <TemporaryPasswordDialog value={secret} onClose={() => setSecret(null)} />

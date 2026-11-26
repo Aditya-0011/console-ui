@@ -118,6 +118,7 @@ export function verifySession(): Promise<void> {
           email: body.email,
           role: body.role,
           projects: body.projects,
+          permissions: body.permissions ?? [],
           must_change_password: body.must_change_password,
         };
         signIn(identity);

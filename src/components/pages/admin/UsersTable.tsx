@@ -10,11 +10,27 @@ import {
   type Column,
   type FilterFn,
 } from "@tanstack/react-table";
-import { Ban, CircleCheck, KeyRound, Search, Trash2 } from "lucide-react";
+import {
+  Ban,
+  CircleCheck,
+  KeyRound,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 
-import { Role, UserStatus, type Project, type User } from "@/lib/objects";
+import {
+  DATA_SERVICE_LABELS,
+  Role,
+  UserStatus,
+  type DataService,
+  type Project,
+  type User,
+} from "@/lib/objects";
+import { canUseFolio, grantedPermissions } from "@/lib/permissions";
 import { formatTimestamp } from "@/lib/time";
 import {
+  destructiveActionClass,
   searchInputClass,
   selectContentClass,
   selectTriggerClass,
@@ -24,6 +40,7 @@ import {
 } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -44,8 +61,10 @@ import {
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { StatusPill } from "@/components/StatusPill";
 import { EditProjectsDialog } from "@/components/pages/admin/EditProjectsDialog";
+import { FolioQuotaDialog } from "@/components/pages/admin/FolioQuotaDialog";
 
 const ADMIN_LOCKED = "Administrator accounts can't be changed here";
+const NO_FOLIO = "This user can't use Folio in Tools";
 const ALL = "all";
 
 const ROLE_OPTIONS = [
@@ -71,8 +90,9 @@ const COLUMN_CLASSES: Record<string, string> = {
 type UsersTableMeta = {
   currentUserId?: number;
   projects: Project[];
-  projectNames: Map<number, string>;
+  projectsById: Map<number, Project>;
   isBusy: boolean;
+  incomplete: Map<number, DataService[]>;
   onResetPassword: (user: User) => void;
   onToggleStatus: (user: User) => void;
   onDelete: (user: User) => void;
@@ -110,6 +130,7 @@ const columns = helper.columns([
     filterFn: fuzzyFilter,
     cell: ({ row, table }) => {
       const user = row.original;
+      const failed = table.options.meta!.incomplete.get(user.id);
       return (
         <div className="flex flex-wrap items-center justify-end gap-2 xl:justify-start">
           <span translate="no">{user.email}</span>
@@ -118,6 +139,15 @@ const columns = helper.columns([
           )}
           {user.must_change_password && (
             <StatusPill tone="warning">Pending first login</StatusPill>
+          )}
+          {failed && (
+            <>
+              <StatusPill tone="danger">Deletion incomplete</StatusPill>
+              <span className="w-full text-xs text-red-400 xl:w-auto">
+                Data left in{" "}
+                {failed.map((name) => DATA_SERVICE_LABELS[name]).join(", ")}
+              </span>
+            </>
           )}
         </div>
       );
@@ -158,8 +188,34 @@ const columns = helper.columns([
       if (user.project_ids.length === 0) {
         return <span className="text-muted-foreground">None</span>;
       }
-      const names = table.options.meta!.projectNames;
-      return user.project_ids.map((id) => names.get(id) ?? `#${id}`).join(", ");
+      const projectsById = table.options.meta!.projectsById;
+      const tools = grantedPermissions(user, projectsById);
+      return (
+        <div className="flex flex-col items-end gap-1.5 xl:items-start">
+          <span>
+            {user.project_ids
+              .map((id) => projectsById.get(id)?.name ?? `#${id}`)
+              .join(", ")}
+          </span>
+          {tools.length > 0 && (
+            <div className="flex flex-wrap justify-end gap-1 xl:justify-start">
+              {tools.map(({ project, permissions }) => (
+                <StatusPill
+                  key={project.id}
+                  tone={permissions.length > 0 ? "neutral" : "warning"}
+                >
+                  {project.name}:{" "}
+                  {permissions.length > 0
+                    ? permissions
+                        .map((permission) => permission.name)
+                        .join(", ")
+                    : "No tools"}
+                </StatusPill>
+              ))}
+            </div>
+          )}
+        </div>
+      );
     },
   }),
   helper.display({
@@ -191,6 +247,13 @@ const columns = helper.columns([
             projects={meta.projects}
             disabled={meta.isBusy}
             disabledReason={isAdminRow ? ADMIN_LOCKED : undefined}
+          />
+          <FolioQuotaDialog
+            user={user}
+            disabled={meta.isBusy}
+            disabledReason={
+              canUseFolio(user, meta.projects) ? undefined : NO_FOLIO
+            }
           />
           <ConfirmButton
             label="Reset password"
@@ -227,18 +290,33 @@ const columns = helper.columns([
             disabledReason={isAdminRow ? ADMIN_LOCKED : undefined}
             onConfirm={() => meta.onToggleStatus(user)}
           />
-          <ConfirmButton
-            label="Delete"
-            icon={<Trash2 aria-hidden="true" />}
-            ariaLabel={`Delete ${user.email}`}
-            title="Delete user?"
-            description={`${user.email} loses access immediately. Their Manager and Wallet data is not deleted.`}
-            confirmLabel="Delete user"
-            destructive
-            disabled={meta.isBusy}
-            disabledReason={isAdminRow ? ADMIN_LOCKED : undefined}
-            onConfirm={() => meta.onDelete(user)}
-          />
+          {meta.incomplete.has(user.id) ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={meta.isBusy}
+              aria-label={`Retry deleting ${user.email}`}
+              title="Retry delete"
+              className={destructiveActionClass}
+              onClick={() => meta.onDelete(user)}
+            >
+              <RotateCcw aria-hidden="true" />
+            </Button>
+          ) : (
+            <ConfirmButton
+              label="Delete"
+              icon={<Trash2 aria-hidden="true" />}
+              ariaLabel={`Delete ${user.email}`}
+              title="Delete user?"
+              description={`${user.email} loses access immediately, and their data is deleted in every app: Manager portfolio, Wallet and Tools. This can't be undone.`}
+              confirmLabel="Delete user"
+              destructive
+              disabled={meta.isBusy}
+              disabledReason={isAdminRow ? ADMIN_LOCKED : undefined}
+              onConfirm={() => meta.onDelete(user)}
+            />
+          )}
         </div>
       );
     },

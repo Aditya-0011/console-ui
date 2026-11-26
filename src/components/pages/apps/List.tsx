@@ -85,12 +85,12 @@ export function List({ projects }: { projects: Project[] }) {
             {unavailable ? (
               <Card
                 aria-disabled="true"
-                className="bg-muted/5 opacity-60 ring ring-white/10 contain-content"
+                className="bg-muted/5 opacity-60 ring ring-white/10 backdrop-blur contain-content"
               >
                 {header}
               </Card>
             ) : (
-              <Card className="group bg-muted/5 hover:bg-muted/50 ring ring-white/10 transition-[scale,background-color,box-shadow] contain-content hover:scale-[1.01] hover:ring-white motion-reduce:hover:scale-100">
+              <Card className="group bg-muted/5 hover:bg-muted/50 ring ring-white/10 backdrop-blur transition-[scale,background-color,box-shadow] contain-content hover:scale-[1.01] hover:ring-white motion-reduce:hover:scale-100">
                 <a
                   href={project.url}
                   rel="noopener noreferrer"

@@ -34,9 +34,17 @@ export type Identity = {
   must_change_password: boolean;
   /** Slugs of the projects this user can open. */
   projects: string[];
+  permissions?: string[];
 };
 
 export type SessionIdentity = Identity & { session_id: string };
+
+export type Permission = {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string;
+};
 
 export type Project = {
   id: number;
@@ -48,6 +56,7 @@ export type Project = {
   status: ProjectStatus;
   created_at: GrpcTimestamp;
   updated_at: GrpcTimestamp;
+  permissions?: Permission[];
 };
 
 export type User = {
@@ -57,6 +66,7 @@ export type User = {
   status: UserStatus;
   must_change_password: boolean;
   project_ids: number[];
+  permission_ids?: number[];
   created_at: GrpcTimestamp;
   last_login_at?: GrpcTimestamp;
 };
@@ -89,12 +99,53 @@ export type KeyOriginsResponse = { origins?: string[] };
 export type RotateKeyResponse = { key: string; updated_at: GrpcTimestamp };
 export type AddUserResponse = { user: User; temporary_password: string };
 export type TemporaryPasswordResponse = { temporary_password: string };
+export type NoteQuota = {
+  max_notes?: number;
+  max_bytes?: number;
+  used_notes?: number;
+  used_bytes?: number;
+};
+
+export const DATA_SERVICES = ["manager", "wallet", "tools"] as const;
+export type DataService = (typeof DATA_SERVICES)[number];
+export const DATA_SERVICE_LABELS: Record<DataService, string> = {
+  manager: "Manager portfolio",
+  wallet: "Wallet",
+  tools: "Tools",
+};
+
+export type OrphanService = {
+  service: DataService;
+  user_ids: number[];
+  error?: string;
+};
+export type OrphansResponse = { services: OrphanService[] };
+export type PurgeOrphanRequest = {
+  service: DataService;
+  target_user_id: number;
+};
 
 export class FetchError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  body: Record<string, unknown> | null;
+  constructor(
+    message: string,
+    status: number,
+    body: Record<string, unknown> | null = null,
+  ) {
     super(message);
     this.name = "FetchError";
     this.status = status;
+    this.body = body;
   }
+}
+
+/** Services named in a partial delete failure (`502 { failed: [...] }`). */
+export function failedServices(error: unknown): DataService[] {
+  if (!(error instanceof FetchError)) return [];
+  const failed = error.body?.failed;
+  if (!Array.isArray(failed)) return [];
+  return failed.filter((name): name is DataService =>
+    (DATA_SERVICES as readonly unknown[]).includes(name),
+  );
 }

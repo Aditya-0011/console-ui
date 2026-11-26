@@ -48,7 +48,8 @@ The console maps strictly to the platform's security boundaries:
 - `/`: A navigational hub linking to other secured platform modules (`/apps` redirects here)
 - `/security`: Password change, backup codes, and active sessions
 - `/api-key`: A dedicated interface to generate, view, rotate, and revoke API keys required by external portfolio frontends, and manage their allowed origins (`/secrets` redirects here)
-- `/admin/users` and `/admin/projects`: Administrator-only user and project management
+- `/admin/users` and `/admin/projects`: Administrator-only user and project management, including per-tool permissions (for example Tools → Folio, Stencil) and per-user note quotas. Deleting a user removes their data in every app first, and offers a retry if one app fails
+- `/admin/orphans`: Administrator-only report of data an app still holds for user ids that no longer exist, with a purge per row
 
 ## Getting started
 
@@ -60,11 +61,12 @@ This section explains how to run the console UI locally.
 
 ### Configuration
 
-Export these variables directly in your shell environment:
+Export these variables directly in your shell environment (see `.env.sample`):
 
-| Variable            | Description                             | Required |
-| :------------------ | :-------------------------------------- | :------: |
-| `VITE_AUTH_API_URL` | Endpoint for the public auth API routes | **Yes**  |
+| Variable             | Description                                                      | Required |
+| :------------------- | :--------------------------------------------------------------- | :------: |
+| `VITE_AUTH_API_URL`  | Endpoint for the public auth API routes                          | **Yes**  |
+| `VITE_TOOLS_API_URL` | Endpoint for the Tools API (admin note quotas in the Users page) | **Yes**  |
 
 ### Running locally
 

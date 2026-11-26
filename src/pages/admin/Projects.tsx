@@ -85,6 +85,7 @@ export default function Projects() {
               <TableHead className={cn(tableHeadClass, "pl-4")}>Name</TableHead>
               <TableHead className={tableHeadClass}>Slug</TableHead>
               <TableHead className={tableHeadClass}>URL</TableHead>
+              <TableHead className={tableHeadClass}>Permissions</TableHead>
               <TableHead className={tableHeadClass}>Status</TableHead>
               <TableHead className={tableHeadClass}>Updated</TableHead>
               <TableHead className={cn(tableHeadClass, "pr-4 text-right")}>
@@ -95,7 +96,7 @@ export default function Projects() {
           <TableBody>
             {projects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell colSpan={7} className="h-24 text-center">
                   No projects yet.
                 </TableCell>
               </TableRow>
@@ -146,6 +147,35 @@ export default function Projects() {
                       >
                         {project.url}
                       </a>
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        tableCellClass,
+                        "max-w-56 whitespace-normal",
+                      )}
+                      data-label="Permissions"
+                    >
+                      {project.permissions?.length ? (
+                        <ul
+                          aria-label={`${project.name} permissions`}
+                          className="flex flex-wrap justify-end gap-1 xl:justify-start"
+                        >
+                          {project.permissions.map((permission) => (
+                            <li
+                              key={permission.id}
+                              title={permission.description || undefined}
+                            >
+                              <StatusPill tone="neutral">
+                                {permission.name}
+                              </StatusPill>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">
+                          None
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className={tableCellClass} data-label="Status">
                       <StatusBadge status={project.status} />
