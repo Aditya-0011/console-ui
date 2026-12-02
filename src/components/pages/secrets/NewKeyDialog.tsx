@@ -1,4 +1,4 @@
-import { Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 import { copyText } from "@/lib/utils";
 import { secretDialogClass, submitButtonClass } from "@/lib/styles";
@@ -51,10 +51,10 @@ export function NewKeyDialog({ apiKey, onClose }: NewKeyDialogProps) {
             }
           >
             <Copy data-icon="inline-start" aria-hidden="true" />
-            Copy key
+            Copy Key
           </Button>
           <AlertDialogAction onClick={onClose} className={submitButtonClass}>
-            I saved it
+            <Check className="size-4" aria-hidden="true" />I Saved It
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

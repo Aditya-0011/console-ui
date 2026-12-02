@@ -4,22 +4,22 @@ import { RefreshCw } from "lucide-react";
 
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialogFooter } from "@/components/ConfirmButton";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   destructiveActionClass,
-  destructiveButtonClass,
   destructiveDialogClass,
+  lockedActionClass,
 } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 type RotateProps = {
   description: string;
@@ -40,25 +40,27 @@ export function Rotate({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title={title}
-            aria-label={title}
-            disabled={isRotating}
-            className={destructiveActionClass}
-          />
-        }
-      >
-        <RefreshCw
-          aria-hidden="true"
-          className={
-            isRotating ? "animate-spin motion-reduce:animate-none" : ""
+      <IconTooltip label={title}>
+        <AlertDialogTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={title}
+              disabled={isRotating}
+              focusableWhenDisabled
+              className={cn(destructiveActionClass, lockedActionClass)}
+            />
           }
-        />
-      </AlertDialogTrigger>
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={
+              isRotating ? "animate-spin motion-reduce:animate-none" : ""
+            }
+          />
+        </AlertDialogTrigger>
+      </IconTooltip>
       <AlertDialogContent className={destructiveDialogClass}>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -70,19 +72,16 @@ export function Rotate({
             <span className="font-medium text-red-500">{name}</span>.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md">Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            className={destructiveButtonClass}
-            onClick={() => {
-              onRotate();
-              setOpen(false);
-            }}
-            disabled={isRotating}
-          >
-            Rotate
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        <ConfirmDialogFooter
+          confirmLabel="Rotate"
+          confirmIcon={<RefreshCw className="size-4" aria-hidden="true" />}
+          destructive
+          disabled={isRotating}
+          onConfirm={() => {
+            onRotate();
+            setOpen(false);
+          }}
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -10,12 +10,15 @@ import {
   type User,
   type UserProjectsRequest,
 } from "@/lib/objects";
+import { prunePermissions } from "@/lib/permissions";
 import {
   accentActionClass,
   cancelButtonClass,
   formDialogClass,
+  lockedActionClass,
   submitButtonClass,
 } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { LockedButton } from "@/components/ConfirmButton";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   ProjectChecklist,
   type ProjectAccess,
@@ -52,7 +56,11 @@ export function EditProjectsDialog({
   const label = `Edit project access for ${user.email}`;
   const initialAccess: ProjectAccess = {
     project_ids: user.project_ids,
-    permission_ids: user.permission_ids ?? [],
+    permission_ids: prunePermissions(
+      projects,
+      new Set(user.project_ids),
+      new Set(user.permission_ids ?? []),
+    ),
   };
 
   const { mutate, isPending } = useDataMutation<
@@ -85,7 +93,7 @@ export function EditProjectsDialog({
     return (
       <LockedButton
         icon={<FolderKanban aria-hidden="true" />}
-        label="Projects"
+        label="Project Access"
         ariaLabel={label}
         reason={disabledReason}
         className={accentActionClass}
@@ -101,21 +109,23 @@ export function EditProjectsDialog({
         setOpen(isOpen);
       }}
     >
-      <DialogTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={disabled}
-            title="Project access"
-            aria-label={label}
-            className={accentActionClass}
-          />
-        }
-      >
-        <FolderKanban aria-hidden="true" />
-      </DialogTrigger>
+      <IconTooltip label="Project Access">
+        <DialogTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled}
+              focusableWhenDisabled
+              aria-label={label}
+              className={cn(accentActionClass, lockedActionClass)}
+            />
+          }
+        >
+          <FolderKanban aria-hidden="true" />
+        </DialogTrigger>
+      </IconTooltip>
       <DialogContent className={formDialogClass} showCloseButton={false}>
         <form
           noValidate
@@ -176,7 +186,7 @@ export function EditProjectsDialog({
               className={submitButtonClass}
             >
               <Save className="size-4" aria-hidden="true" />
-              {isPending ? "Saving..." : "Save access"}
+              {isPending ? "Saving…" : "Save Access"}
             </Button>
           </DialogFooter>
         </form>

@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   destructiveActionClass,
   inputClass,
@@ -155,19 +156,23 @@ export function Origins({ saved, isSaving, onSave }: OriginsProps) {
               key={origin}
               className="flex items-center justify-between gap-2 rounded-md border border-neutral-800 bg-neutral-900/50 py-1 pr-1 pl-3 font-mono text-sm"
             >
-              <span className="min-w-0 truncate" translate="no">
+              <span className="min-w-0 truncate" title={origin} translate="no">
                 {origin}
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Remove ${origin}`}
-                onClick={() => setOrigins(origins.filter((o) => o !== origin))}
-                className={destructiveActionClass}
-              >
-                <X aria-hidden="true" />
-              </Button>
+              <IconTooltip label="Remove Domain">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${origin}`}
+                  onClick={() =>
+                    setOrigins(origins.filter((o) => o !== origin))
+                  }
+                  className={destructiveActionClass}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </IconTooltip>
             </li>
           ))}
         </ul>
@@ -193,7 +198,7 @@ export function Origins({ saved, isSaving, onSave }: OriginsProps) {
           onClick={() => onSave(origins)}
           className={primaryButtonClass}
         >
-          {isSaving ? "Saving..." : "Save domains"}
+          {isSaving ? "Saving…" : "Save Domains"}
         </Button>
       </div>
     </section>

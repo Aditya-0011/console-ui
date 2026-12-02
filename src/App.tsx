@@ -22,6 +22,7 @@ const ApiKey = lazy(() => import("@/pages/ApiKey.tsx"));
 const AdminUsers = lazy(() => import("@/pages/admin/Users.tsx"));
 const AdminProjects = lazy(() => import("@/pages/admin/Projects.tsx"));
 const AdminOrphans = lazy(() => import("@/pages/admin/Orphans.tsx"));
+const AdminPublished = lazy(() => import("@/pages/admin/Published.tsx"));
 import NotFound from "@/pages/NotFound.tsx";
 
 export default function App() {
@@ -59,6 +60,7 @@ export default function App() {
               <Route element={<AdminRoute />}>
                 <Route path="/admin/users" element={<AdminUsers />} />
                 <Route path="/admin/projects" element={<AdminProjects />} />
+                <Route path="/admin/published" element={<AdminPublished />} />
                 <Route path="/admin/orphans" element={<AdminOrphans />} />
               </Route>
             </Route>

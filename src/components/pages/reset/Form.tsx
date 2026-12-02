@@ -205,13 +205,13 @@ export function Form() {
                 disabled={isPending}
                 className={primaryButtonClass}
               >
-                {isPending ? "Resetting..." : "Reset password"}
+                {isPending ? "Resetting…" : "Reset Password"}
               </Button>
               <Link
                 to="/login"
                 className="text-center text-xs text-lime-500 underline-offset-2 hover:underline"
               >
-                Back to login
+                Back to Login
               </Link>
             </Field>
           </FieldGroup>

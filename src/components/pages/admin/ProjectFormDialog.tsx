@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 
@@ -14,13 +14,7 @@ import {
   type ProjectRequest,
   type SimpleResponse,
 } from "@/lib/objects";
-import {
-  DEFAULT_PROJECT_ICON,
-  PROJECT_ICONS,
-  PROJECT_ICON_KEYS,
-  isProjectIconKey,
-  projectIcon,
-} from "@/lib/project-icons";
+import { DEFAULT_PROJECT_ICON, isProjectIconName } from "@/lib/project-icons";
 import {
   accentActionClass,
   cancelButtonClass,
@@ -61,6 +55,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { IconTooltip } from "@/components/IconTooltip";
+
+const IconPicker = lazy(() => import("@/components/pages/admin/IconPicker"));
 
 const STATUS_VALUES = [
   ProjectStatus.Active,
@@ -77,7 +74,7 @@ function defaultsFor(project?: Project): ProjectRequest {
         name: project.name,
         description: project.description,
         url: project.url,
-        icon: isProjectIconKey(project.icon)
+        icon: isProjectIconName(project.icon)
           ? project.icon
           : DEFAULT_PROJECT_ICON,
         status: project.status,
@@ -177,31 +174,28 @@ export function ProjectFormDialog({ project }: ProjectFormDialogProps) {
         if (!isOpen) reset();
       }}
     >
-      <DialogTrigger
-        render={
-          isEdit ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Edit ${project.name}`}
-              title={`Edit ${project.name}`}
-              className={accentActionClass}
-            />
-          ) : (
-            <Button className={primaryButtonClass} />
-          )
-        }
-      >
-        {isEdit ? (
-          <Edit2 aria-hidden="true" />
-        ) : (
-          <>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Add project
-          </>
-        )}
-      </DialogTrigger>
+      {isEdit ? (
+        <IconTooltip label="Edit Project">
+          <DialogTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Edit ${project.name}`}
+                className={accentActionClass}
+              />
+            }
+          >
+            <Edit2 aria-hidden="true" />
+          </DialogTrigger>
+        </IconTooltip>
+      ) : (
+        <DialogTrigger render={<Button className={primaryButtonClass} />}>
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Add Project
+        </DialogTrigger>
+      )}
       <DialogContent
         className={cn(formDialogClass, "sm:max-w-lg")}
         showCloseButton={false}
@@ -284,50 +278,24 @@ export function ProjectFormDialog({ project }: ProjectFormDialogProps) {
                   return (
                     <Field>
                       <FieldLabel id={labelId}>Icon</FieldLabel>
-                      <Select
-                        value={field.state.value}
-                        onValueChange={(value) => {
-                          if (value) field.handleChange(value);
-                        }}
-                        disabled={isPending}
+                      <Suspense
+                        fallback={
+                          <div
+                            aria-hidden="true"
+                            className={cn(selectTriggerClass, "opacity-50")}
+                          />
+                        }
                       >
-                        <SelectTrigger
-                          aria-labelledby={labelId}
-                          className={selectTriggerClass}
-                        >
-                          <SelectValue>
-                            {(value: string | null) => {
-                              const key = value ?? DEFAULT_PROJECT_ICON;
-                              const Icon = projectIcon(key);
-                              return (
-                                <span className="flex items-center gap-2">
-                                  <Icon aria-hidden="true" />
-                                  {isProjectIconKey(key)
-                                    ? PROJECT_ICONS[key].label
-                                    : key}
-                                </span>
-                              );
-                            }}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent className={selectContentClass}>
-                          <SelectGroup>
-                            {PROJECT_ICON_KEYS.map((key) => {
-                              const Icon = PROJECT_ICONS[key].icon;
-                              return (
-                                <SelectItem
-                                  key={key}
-                                  value={key}
-                                  className="rounded-md"
-                                >
-                                  <Icon aria-hidden="true" />
-                                  {PROJECT_ICONS[key].label}
-                                </SelectItem>
-                              );
-                            })}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
+                        <IconPicker
+                          value={field.state.value}
+                          onChange={field.handleChange}
+                          disabled={isPending}
+                          labelId={labelId}
+                        />
+                      </Suspense>
+                      <FieldDescription>
+                        Any Lucide icon. Search by name.
+                      </FieldDescription>
                     </Field>
                   );
                 }}
@@ -407,10 +375,10 @@ export function ProjectFormDialog({ project }: ProjectFormDialogProps) {
             >
               <Save className="size-4" aria-hidden="true" />
               {isPending
-                ? "Saving..."
+                ? "Saving…"
                 : isEdit
-                  ? "Save changes"
-                  : "Create project"}
+                  ? "Save Changes"
+                  : "Create Project"}
             </Button>
           </DialogFooter>
         </form>

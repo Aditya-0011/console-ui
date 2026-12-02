@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 
+import { Check, Trash2, X } from "lucide-react";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,8 +14,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   accentActionClass,
+  cancelButtonClass,
   destructiveActionClass,
   destructiveButtonClass,
   destructiveDialogClass,
@@ -26,6 +30,7 @@ import { cn } from "@/lib/utils";
 type ConfirmButtonProps = {
   label: React.ReactNode;
   icon?: React.ReactNode;
+  confirmIcon?: React.ReactNode;
   ariaLabel?: string;
   title: string;
   description: React.ReactNode;
@@ -55,19 +60,20 @@ export function LockedButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size={icon ? "icon-sm" : "sm"}
-        disabled
-        focusableWhenDisabled
-        aria-label={ariaLabel}
-        aria-describedby={reasonId}
-        title={reason}
-        className={cn(className, lockedActionClass)}
-      >
-        {icon ?? label}
-      </Button>
+      <IconTooltip label={reason}>
+        <Button
+          type="button"
+          variant="ghost"
+          size={icon ? "icon-sm" : "sm"}
+          disabled
+          focusableWhenDisabled
+          aria-label={ariaLabel}
+          aria-describedby={reasonId}
+          className={cn(className, lockedActionClass)}
+        >
+          {icon ?? label}
+        </Button>
+      </IconTooltip>
       <span id={reasonId} className="sr-only">
         {reason}
       </span>
@@ -75,10 +81,46 @@ export function LockedButton({
   );
 }
 
+export function ConfirmDialogFooter({
+  confirmLabel,
+  confirmIcon,
+  destructive = false,
+  disabled,
+  onConfirm,
+}: {
+  confirmLabel: React.ReactNode;
+  confirmIcon: React.ReactNode;
+  destructive?: boolean;
+  disabled?: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel className={cancelButtonClass}>
+        <X className="size-4" aria-hidden="true" />
+        Cancel
+      </AlertDialogCancel>
+      <AlertDialogAction
+        disabled={disabled}
+        onClick={onConfirm}
+        className={
+          destructive
+            ? cn("flex items-center gap-1.5", destructiveButtonClass)
+            : submitButtonClass
+        }
+      >
+        {confirmIcon}
+        {confirmLabel}
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  );
+}
+
 /** A small action button guarded by a confirmation dialog. */
 export function ConfirmButton({
   label,
   icon,
+  confirmIcon,
   ariaLabel,
   title,
   description,
@@ -108,42 +150,57 @@ export function ConfirmButton({
     );
   }
 
+  const trigger = (
+    <AlertDialogTrigger
+      render={
+        <Button
+          type="button"
+          variant={destructive && !icon ? "outline" : "ghost"}
+          size={icon ? "icon-sm" : destructive ? "default" : "sm"}
+          disabled={disabled}
+          focusableWhenDisabled={Boolean(icon)}
+          aria-label={ariaLabel}
+          className={cn(triggerClass, icon && lockedActionClass)}
+        />
+      }
+    >
+      {icon ?? label}
+    </AlertDialogTrigger>
+  );
+
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={
-          <Button
-            type="button"
-            variant={destructive && !icon ? "outline" : "ghost"}
-            size={icon ? "icon-sm" : destructive ? "default" : "sm"}
-            disabled={disabled}
-            aria-label={ariaLabel}
-            title={icon ? hint : undefined}
-            className={triggerClass}
-          />
-        }
-      >
-        {icon ?? label}
-      </AlertDialogTrigger>
+      {icon && hint ? (
+        <IconTooltip label={hint}>{trigger}</IconTooltip>
+      ) : (
+        trigger
+      )}
       <AlertDialogContent
         className={destructive ? destructiveDialogClass : dialogClass}
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">
+            {description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md">Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              onConfirm();
-              setOpen(false);
-            }}
-            className={destructive ? destructiveButtonClass : submitButtonClass}
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        <ConfirmDialogFooter
+          confirmLabel={confirmLabel}
+          confirmIcon={
+            confirmIcon ??
+            icon ??
+            (destructive ? (
+              <Trash2 className="size-4" aria-hidden="true" />
+            ) : (
+              <Check className="size-4" aria-hidden="true" />
+            ))
+          }
+          destructive={destructive}
+          onConfirm={() => {
+            onConfirm();
+            setOpen(false);
+          }}
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

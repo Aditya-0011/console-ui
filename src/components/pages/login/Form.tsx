@@ -149,7 +149,7 @@ export function Form({ className, ...props }: React.ComponentProps<"div">) {
                           to="/reset"
                           className="text-xs text-lime-500 underline-offset-2 hover:underline"
                         >
-                          Forgot password?
+                          Forgot Password?
                         </Link>
                       </div>
                       <PasswordInput
@@ -177,7 +177,7 @@ export function Form({ className, ...props }: React.ComponentProps<"div">) {
                   disabled={isPending}
                   className={primaryButtonClass}
                 >
-                  {isPending ? "Logging in..." : "Login"}
+                  {isPending ? "Logging In…" : "Login"}
                 </Button>
               </Field>
             </FieldGroup>

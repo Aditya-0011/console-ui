@@ -104,7 +104,10 @@ export type NoteQuota = {
   max_bytes?: number;
   used_notes?: number;
   used_bytes?: number;
+  max_published?: number;
+  used_published?: number;
 };
+export type AdminUnpublishRequest = { target_user_id: number; id: number };
 
 export const DATA_SERVICES = ["manager", "wallet", "tools"] as const;
 export type DataService = (typeof DATA_SERVICES)[number];

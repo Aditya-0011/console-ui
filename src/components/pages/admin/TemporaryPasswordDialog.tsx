@@ -1,4 +1,4 @@
-import { Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 import { copyText } from "@/lib/utils";
 import { secretDialogClass, submitButtonClass } from "@/lib/styles";
@@ -37,9 +37,9 @@ export function TemporaryPasswordDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Temporary password</AlertDialogTitle>
           <AlertDialogDescription>
-            For <span className="text-white">{value?.email}</span>. It is valid
-            for 7 days, and the user must change it at first login. It will not
-            be shown again.
+            For <span className="wrap-anywhere text-white">{value?.email}</span>
+            . It is valid for 7 days, and the user must change it at first
+            login. It will not be shown again.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <code
@@ -61,6 +61,7 @@ export function TemporaryPasswordDialog({
             Copy
           </Button>
           <AlertDialogAction onClick={onClose} className={submitButtonClass}>
+            <Check className="size-4" aria-hidden="true" />
             Done
           </AlertDialogAction>
         </AlertDialogFooter>

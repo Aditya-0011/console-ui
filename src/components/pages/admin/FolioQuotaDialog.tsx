@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 
@@ -14,6 +15,8 @@ import {
   BYTES_PER_MB,
   FetchError,
   NoteQuotaFormSchema,
+  PUBLISHED_KEY,
+  QUOTA_KEY,
   megabytesToBytes,
   type NoteQuota,
   type NoteQuotaRequest,
@@ -25,6 +28,7 @@ import {
   cancelButtonClass,
   formDialogClass,
   inputClass,
+  lockedActionClass,
   submitButtonClass,
 } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -51,10 +55,11 @@ import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LockedButton } from "@/components/ConfirmButton";
+import { IconTooltip } from "@/components/IconTooltip";
 
-const QUOTA_KEY = ["admin", "folio", "quota"];
 const DEFAULT_MAX_NOTES = 500;
 const DEFAULT_MAX_BYTES = 50 * BYTES_PER_MB;
+const DEFAULT_MAX_PUBLISHED = 50;
 
 const countFormat = new Intl.NumberFormat("en-US");
 const mbFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -128,7 +133,7 @@ function QuotaHeader({ email }: { email: string }) {
         <span className="wrap-anywhere text-white" translate="no">
           {email}
         </span>{" "}
-        in Tools → Folio. Defaults are 500 notes and 50 MB.
+        in Tools → Folio. Defaults are 500 notes, 50 MB and 50 published notes.
       </DialogDescription>
     </DialogHeader>
   );
@@ -150,28 +155,33 @@ function CloseButton() {
 function QuotaForm({
   user,
   quota,
+  canPublish,
   onSaved,
 }: {
   user: User;
   quota: NoteQuota;
+  canPublish: boolean;
   onSaved: () => void;
 }) {
   const usedNotes = quota.used_notes ?? 0;
   const usedBytes = quota.used_bytes ?? 0;
   const maxNotes = quota.max_notes ?? DEFAULT_MAX_NOTES;
   const maxBytes = quota.max_bytes ?? DEFAULT_MAX_BYTES;
+  const usedPublished = quota.used_published ?? 0;
+  const maxPublished = quota.max_published ?? DEFAULT_MAX_PUBLISHED;
 
   const { mutateAsync, isPending } = useDataMutation<
     NoteQuotaRequest,
     NoteQuota
   >("tools", "/admin/folio/quota/edit", false, {
-    invalidateKey: [QUOTA_KEY],
+    invalidateKey: [QUOTA_KEY, PUBLISHED_KEY],
   });
 
   const { Field: FormField, handleSubmit } = useForm({
     defaultValues: {
       max_notes: String(maxNotes),
       max_mb: toMegabyteInput(maxBytes),
+      max_published: String(maxPublished),
     },
     validators: { onSubmit: NoteQuotaFormSchema },
     onSubmit: async ({ value }) => {
@@ -180,6 +190,7 @@ function QuotaForm({
           target_user_id: user.id,
           max_notes: Number(value.max_notes.trim()),
           max_bytes: megabytesToBytes(value.max_mb.trim()),
+          max_published: Number(value.max_published.trim()),
         });
         toast.success("Note quota updated");
         onSaved();
@@ -212,6 +223,23 @@ function QuotaForm({
           max={maxBytes}
           text={`${formatMegabytes(usedBytes)} / ${formatMegabytes(maxBytes)} MB`}
         />
+        <UsageBar
+          label="Published"
+          used={usedPublished}
+          max={maxPublished}
+          text={`${countFormat.format(usedPublished)} / ${countFormat.format(maxPublished)} published`}
+        />
+        {usedPublished > 0 && !canPublish && (
+          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+            Still has public notes without the publishing permission.
+            <Link
+              to={`/admin/published?user=${user.id}`}
+              className="text-lime-500 underline-offset-2 hover:text-lime-400 hover:underline"
+            >
+              View Published Notes
+            </Link>
+          </p>
+        )}
       </section>
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <FormField
@@ -300,6 +328,53 @@ function QuotaForm({
             );
           }}
         />
+        <FormField
+          name="max_published"
+          children={(field) => {
+            const isInvalid =
+              field.state.meta.isTouched && !field.state.meta.isValid;
+            const next = Number(field.state.value);
+            const isBelowUsage =
+              !isInvalid && Number.isFinite(next) && next < usedPublished;
+            return (
+              <Field data-invalid={isInvalid} className="sm:col-span-2">
+                <FieldLabel htmlFor={`quota-published-${user.id}`}>
+                  Max published notes
+                </FieldLabel>
+                <Input
+                  id={`quota-published-${user.id}`}
+                  name={field.name}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                  aria-describedby={`quota-published-${user.id}-hint`}
+                  disabled={isPending}
+                  required
+                  className={cn(
+                    inputClass,
+                    "tabular-nums sm:max-w-[calc(50%-0.5rem)]",
+                  )}
+                />
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                <FieldDescription
+                  id={`quota-published-${user.id}-hint`}
+                  className={cn(
+                    "text-xs",
+                    isBelowUsage && !isInvalid && "text-amber-500",
+                  )}
+                >
+                  {isBelowUsage
+                    ? "Below current usage: no new notes can be published until some are unpublished."
+                    : "0 to 1,000. Set 0 to stop new publishing; existing links keep working."}
+                </FieldDescription>
+              </Field>
+            );
+          }}
+        />
       </FieldGroup>
       <DialogFooter>
         <CloseButton />
@@ -309,14 +384,22 @@ function QuotaForm({
           className={submitButtonClass}
         >
           <Save className="size-4" aria-hidden="true" />
-          {isPending ? "Saving..." : "Save quota"}
+          {isPending ? "Saving…" : "Save Quota"}
         </Button>
       </DialogFooter>
     </form>
   );
 }
 
-function QuotaContent({ user, onSaved }: { user: User; onSaved: () => void }) {
+function QuotaContent({
+  user,
+  canPublish,
+  onSaved,
+}: {
+  user: User;
+  canPublish: boolean;
+  onSaved: () => void;
+}) {
   const quota = useDataQuery<TargetUserRequest, NoteQuota>(
     "tools",
     QUOTA_KEY,
@@ -326,7 +409,14 @@ function QuotaContent({ user, onSaved }: { user: User; onSaved: () => void }) {
   );
 
   if (quota.data) {
-    return <QuotaForm user={user} quota={quota.data} onSaved={onSaved} />;
+    return (
+      <QuotaForm
+        user={user}
+        quota={quota.data}
+        canPublish={canPublish}
+        onSaved={onSaved}
+      />
+    );
   }
 
   return (
@@ -349,7 +439,7 @@ function QuotaContent({ user, onSaved }: { user: User; onSaved: () => void }) {
             className="rounded-md border-lime-500/20 bg-lime-500/5 text-lime-500 hover:border-lime-500/50 hover:bg-lime-500/10 hover:text-lime-400"
           >
             <RotateCw data-icon="inline-start" aria-hidden="true" />
-            {quota.isFetching ? "Retrying..." : "Retry"}
+            {quota.isFetching ? "Retrying…" : "Retry"}
           </Button>
         </div>
       ) : (
@@ -372,12 +462,14 @@ function QuotaContent({ user, onSaved }: { user: User; onSaved: () => void }) {
 
 type FolioQuotaDialogProps = {
   user: User;
+  canPublish: boolean;
   disabled: boolean;
   disabledReason?: string;
 };
 
 export function FolioQuotaDialog({
   user,
+  canPublish,
   disabled,
   disabledReason,
 }: FolioQuotaDialogProps) {
@@ -388,7 +480,7 @@ export function FolioQuotaDialog({
     return (
       <LockedButton
         icon={<Gauge aria-hidden="true" />}
-        label="Note quota"
+        label="Note Quota"
         ariaLabel={label}
         reason={disabledReason}
         className={accentActionClass}
@@ -398,23 +490,29 @@ export function FolioQuotaDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={disabled}
-            title="Note quota"
-            aria-label={label}
-            className={accentActionClass}
-          />
-        }
-      >
-        <Gauge aria-hidden="true" />
-      </DialogTrigger>
+      <IconTooltip label="Note Quota">
+        <DialogTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled}
+              focusableWhenDisabled
+              aria-label={label}
+              className={cn(accentActionClass, lockedActionClass)}
+            />
+          }
+        >
+          <Gauge aria-hidden="true" />
+        </DialogTrigger>
+      </IconTooltip>
       <DialogContent className={formDialogClass} showCloseButton={false}>
-        <QuotaContent user={user} onSaved={() => setOpen(false)} />
+        <QuotaContent
+          user={user}
+          canPublish={canPublish}
+          onSaved={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );

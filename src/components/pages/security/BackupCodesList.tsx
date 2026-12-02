@@ -31,7 +31,7 @@ export function BackupCodesList({ codes }: BackupCodesListProps) {
           onClick={() => copyText(allCodes, "Backup codes copied")}
         >
           <Copy data-icon="inline-start" aria-hidden="true" />
-          Copy all
+          Copy All
         </Button>
         <Button
           type="button"

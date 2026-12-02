@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useDataMutation, useDataQuery } from "@/api/handler";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  ADMIN_USERS_KEY,
   UserStatus,
   failedServices,
   type DataService,
@@ -27,7 +28,6 @@ import {
 } from "@/components/pages/admin/TemporaryPasswordDialog";
 import { UsersTable } from "@/components/pages/admin/UsersTable";
 
-const USERS_KEY = ["admin", "users"];
 const PROJECTS_KEY = ["admin", "projects"];
 const EMPTY_USERS: User[] = [];
 const EMPTY_PROJECTS: Project[] = [];
@@ -50,7 +50,7 @@ export default function Users() {
 
   const users = useDataQuery<null, UsersResponse>(
     "auth",
-    USERS_KEY,
+    ADMIN_USERS_KEY,
     "/admin/users",
     false,
     { staleTime: 30 * 1000 },
@@ -68,20 +68,20 @@ export default function Users() {
     TargetUserRequest,
     TemporaryPasswordResponse
   >("auth", "/admin/users/reset-password", false, {
-    invalidateKey: [USERS_KEY],
+    invalidateKey: [ADMIN_USERS_KEY],
   });
   const setStatus = useDataMutation<UserStatusRequest, SimpleResponse>(
     "auth",
     "/admin/users/status",
     false,
-    { invalidateKey: [USERS_KEY], onSuccess: notify },
+    { invalidateKey: [ADMIN_USERS_KEY], onSuccess: notify },
   );
   const deleteUser = useDataMutation<TargetUserRequest, SimpleResponse>(
     "auth",
     "/admin/users/delete",
     false,
     {
-      invalidateKey: [USERS_KEY],
+      invalidateKey: [ADMIN_USERS_KEY],
       onSuccess: (response, variables) => {
         notify(response);
         markIncomplete(variables.target_user_id, null);
@@ -157,7 +157,9 @@ export default function Users() {
                 const failed = failedServices(error);
                 if (failed.length === 0) return;
                 markIncomplete(user.id, failed);
-                void queryClient.invalidateQueries({ queryKey: USERS_KEY });
+                void queryClient.invalidateQueries({
+                  queryKey: ADMIN_USERS_KEY,
+                });
               },
             },
           )

@@ -6,8 +6,8 @@ import {
   ProjectStatus,
   type Project,
 } from "@/lib/objects";
-import { projectIcon } from "@/lib/project-icons";
 
+import { ProjectIcon } from "@/components/ProjectIcon";
 import {
   Card,
   CardDescription,
@@ -50,13 +50,15 @@ export function List({ projects }: { projects: Project[] }) {
   return (
     <ul className="columns-1 gap-4 pb-4 sm:columns-2 lg:columns-4">
       {projects.map((project) => {
-        const Icon = projectIcon(project.icon);
         const unavailable =
           project.status === ProjectStatus.Maintenance && !isAdmin;
         const header = (
           <CardHeader className="p-4">
             <CardTitle className="flex items-center gap-2 text-lg leading-tight font-semibold tracking-tight">
-              <Icon aria-hidden="true" className="size-5 text-lime-500" />
+              <ProjectIcon
+                name={project.icon}
+                className="size-5 text-lime-500"
+              />
               <span className="min-w-0 truncate">{project.name}</span>
               <StatusBadge status={project.status} isAdmin={isAdmin} />
               {!unavailable && (

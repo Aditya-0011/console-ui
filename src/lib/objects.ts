@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { PROJECT_ICON_PATTERN } from "@/lib/project-icons";
 import {
   NEW_PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -114,6 +115,8 @@ export const NOTE_QUOTA_LIMITS = {
   maxNotes: 100000,
   minBytes: BYTES_PER_MB,
   maxBytes: 2147483647,
+  minPublished: 0,
+  maxPublished: 1000,
 } as const;
 export const NOTE_QUOTA_MAX_MB =
   Math.floor((NOTE_QUOTA_LIMITS.maxBytes / BYTES_PER_MB) * 100) / 100;
@@ -146,11 +149,48 @@ export const NoteQuotaFormSchema = z.object({
         Number(value) <= NOTE_QUOTA_MAX_MB,
       `Between 1 and ${NOTE_QUOTA_MAX_MB} MB`,
     ),
+  max_published: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, "Enter a whole number")
+    .refine(
+      (value) =>
+        Number(value) >= NOTE_QUOTA_LIMITS.minPublished &&
+        Number(value) <= NOTE_QUOTA_LIMITS.maxPublished,
+      `Between ${NOTE_QUOTA_LIMITS.minPublished} and ${NOTE_QUOTA_LIMITS.maxPublished.toLocaleString("en-US")} notes`,
+    ),
 });
+export const PUBLISHED_KEY = ["admin", "folio", "published"];
+export const QUOTA_KEY = ["admin", "folio", "quota"];
+export const ADMIN_USERS_KEY = ["admin", "users"];
+
+export const AllPublishedNoteSchema = z.object({
+  user_id: z.number().int(),
+  id: z.number().int(),
+  public_id: z.string().default(""),
+  url: z.string().default(""),
+  title: z.string().default(""),
+  folder: z.string().default(""),
+  published_at: z.string().default(""),
+  outdated: z.boolean().default(false),
+});
+export type AllPublishedNote = z.infer<typeof AllPublishedNoteSchema>;
+
+export const AllPublishedNotesResponseSchema = z.object({
+  publishing_enabled: z.boolean().default(false),
+  notes: z
+    .array(AllPublishedNoteSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+});
+export type AllPublishedNotesResponse = z.infer<
+  typeof AllPublishedNotesResponseSchema
+>;
 export type NoteQuotaForm = z.infer<typeof NoteQuotaFormSchema>;
 export type NoteQuotaRequest = TargetUserRequest & {
   max_notes: number;
   max_bytes: number;
+  max_published: number;
 };
 
 export const PROJECT_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,49}$/;
@@ -175,7 +215,12 @@ export const ProjectFormSchema = z.object({
   url: z
     .url({ protocol: /^https?$/, error: "Must be an http(s) URL" })
     .max(255, "URL can be at most 255 characters long"),
-  icon: z.string().min(1),
+  icon: z
+    .string()
+    .regex(
+      PROJECT_ICON_PATTERN,
+      "1-32 chars: lowercase letters, digits and dashes",
+    ),
   status: z.union([
     z.literal(ProjectStatus.Active),
     z.literal(ProjectStatus.Maintenance),

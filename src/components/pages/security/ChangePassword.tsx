@@ -140,7 +140,7 @@ export function ChangePassword() {
                 disabled={isPending}
                 className={primaryButtonClass}
               >
-                {isPending ? "Saving..." : "Change password"}
+                {isPending ? "Saving…" : "Change Password"}
               </Button>
             </Field>
           </FieldGroup>

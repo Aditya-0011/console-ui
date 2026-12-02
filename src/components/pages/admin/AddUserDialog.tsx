@@ -94,7 +94,7 @@ export function AddUserDialog({ projects, onCreated }: AddUserDialogProps) {
     >
       <DialogTrigger render={<Button className={primaryButtonClass} />}>
         <UserPlus data-icon="inline-start" aria-hidden="true" />
-        Add user
+        Add User
       </DialogTrigger>
       <DialogContent className={formDialogClass} showCloseButton={false}>
         <form
@@ -186,7 +186,7 @@ export function AddUserDialog({ projects, onCreated }: AddUserDialogProps) {
               className={submitButtonClass}
             >
               <Save className="size-4" aria-hidden="true" />
-              {isPending ? "Creating..." : "Create user"}
+              {isPending ? "Creating…" : "Create User"}
             </Button>
           </DialogFooter>
         </form>

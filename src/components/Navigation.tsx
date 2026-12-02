@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AppWindow,
   FolderKanban,
+  Globe,
   KeyRound,
   LogOut,
   ShieldCheck,
@@ -45,7 +46,8 @@ const accountItems: NavigationOption[] = [
 const adminItems: NavigationOption[] = [
   { title: "Users", url: "/admin/users", icon: Users },
   { title: "Projects", url: "/admin/projects", icon: FolderKanban },
-  { title: "Orphaned data", url: "/admin/orphans", icon: Unlink },
+  { title: "Published Notes", url: "/admin/published", icon: Globe },
+  { title: "Orphaned Data", url: "/admin/orphans", icon: Unlink },
 ];
 
 function NavGroup({
@@ -152,7 +154,7 @@ export function Navigation() {
               disabled={isPending}
             >
               <LogOut aria-hidden="true" className="size-10" />
-              <span>{isPending ? "Logging out..." : "Logout"}</span>
+              <span>{isPending ? "Logging Out…" : "Logout"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -6,6 +6,7 @@ import { loginPath } from "@/lib/redirect";
 import { Navigation } from "@/components/Navigation";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SessionLoading } from "@/components/SessionLoading";
+import { IconTooltip } from "@/components/IconTooltip";
 
 import {
   SidebarProvider,
@@ -46,10 +47,12 @@ export function RootLayout() {
       <Navigation />
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center bg-neutral-950/50 px-4 backdrop-blur-sm">
-          <SidebarTrigger
-            aria-label="Toggle navigation"
-            className="h-10 w-10 text-white hover:bg-neutral-800"
-          />
+          <IconTooltip label="Toggle Navigation">
+            <SidebarTrigger
+              aria-label="Toggle navigation"
+              className="h-10 w-10 text-white hover:bg-neutral-800"
+            />
+          </IconTooltip>
         </header>
 
         <main className="flex flex-1 flex-col p-4">

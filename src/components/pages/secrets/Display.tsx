@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react";
+import { Ban, KeyRound } from "lucide-react";
 
 import { UpdatedOn } from "@/components/pages/UpdatedOn";
 import { Rotate } from "@/components/pages/Rotate";
@@ -70,10 +70,11 @@ export function Display({
           <div className="flex w-full items-center justify-between">
             {data.updated_at ? <UpdatedOn value={data.updated_at} /> : <span />}
             <ConfirmButton
-              label={isRevoking ? "Revoking..." : "Revoke key"}
+              label={isRevoking ? "Revoking…" : "Revoke Key"}
               title="Revoke API key"
               description="Your portfolio stops loading Manager content immediately, until you create a new key."
               confirmLabel="Revoke"
+              confirmIcon={<Ban className="size-4" aria-hidden="true" />}
               destructive
               disabled={isRevoking}
               onConfirm={onRevoke}
@@ -92,7 +93,7 @@ export function Display({
             className={primaryButtonClass}
           >
             <KeyRound aria-hidden="true" />
-            {isRotating ? "Creating..." : "Create key"}
+            {isRotating ? "Creating…" : "Create Key"}
           </Button>
         </div>
       )}

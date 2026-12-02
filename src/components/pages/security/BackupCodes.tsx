@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Check, KeyRound } from "lucide-react";
+
 import { useDataMutation, useDataQuery } from "@/api/handler";
 import {
   type PasswordConfirmRequest,
@@ -135,11 +137,11 @@ export function BackupCodes() {
             {remaining > 0 && (
               <PasswordConfirmDialog
                 id="destroy-codes"
-                triggerLabel="Destroy all codes"
+                triggerLabel="Destroy All Codes"
                 title="Destroy all backup codes?"
                 description="Without backup codes the only way to recover a forgotten password is asking the administrator for a temporary one."
-                confirmLabel="Destroy codes"
-                pendingLabel="Destroying..."
+                confirmLabel="Destroy Codes"
+                pendingLabel="Destroying…"
                 destructive
                 isPending={destroy.isPending}
                 onConfirm={run(destroy)}
@@ -148,7 +150,7 @@ export function BackupCodes() {
             <PasswordConfirmDialog
               id="generate-codes"
               triggerLabel={
-                remaining > 0 ? "Generate new codes" : "Generate codes"
+                remaining > 0 ? "Generate New Codes" : "Generate Codes"
               }
               title="Generate new backup codes"
               description={
@@ -157,7 +159,8 @@ export function BackupCodes() {
                   : "You will see 10 single-use codes once. Store them somewhere safe."
               }
               confirmLabel="Generate"
-              pendingLabel="Generating..."
+              confirmIcon={<KeyRound className="size-4" aria-hidden="true" />}
+              pendingLabel="Generating…"
               isPending={generate.isPending}
               onConfirm={run(generate)}
             />
@@ -191,7 +194,7 @@ export function BackupCodes() {
                 generate.reset();
               }}
             >
-              I saved them
+              <Check className="size-4" aria-hidden="true" />I Saved Them
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

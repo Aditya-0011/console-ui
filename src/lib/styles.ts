@@ -33,12 +33,12 @@ export const lockedActionClass =
 export const dialogClass = "rounded-lg border border-white bg-neutral-950";
 
 export const destructiveDialogClass =
-  "min-w-fit rounded-lg border border-red-500 bg-neutral-950";
+  "rounded-lg border border-red-500 bg-neutral-950";
 
 export const formDialogClass = "border border-white bg-neutral-950";
 
 export const destructiveFormDialogClass =
-  "min-w-fit border border-red-500 bg-neutral-950";
+  "border border-red-500 bg-neutral-950";
 
 export const secretDialogClass =
   "rounded-lg border border-lime-500 bg-neutral-950 sm:max-w-lg";

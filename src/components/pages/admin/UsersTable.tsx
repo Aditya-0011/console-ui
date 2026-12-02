@@ -1,18 +1,28 @@
+import { useState } from "react";
+import { Link } from "react-router";
 import { rankItem } from "@tanstack/match-sorter-utils";
 import {
   columnFilteringFeature,
   createColumnHelper,
   createFilteredRowModel,
-  flexRender,
+  createPaginatedRowModel,
+  createSortedRowModel,
   metaHelper,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
   tableFeatures,
   useTable,
   type Column,
   type FilterFn,
+  type PaginationState,
+  type SortingState,
 } from "@tanstack/react-table";
 import {
   Ban,
   CircleCheck,
+  Globe,
   KeyRound,
   RotateCcw,
   Search,
@@ -27,16 +37,19 @@ import {
   type Project,
   type User,
 } from "@/lib/objects";
-import { canUseFolio, grantedPermissions } from "@/lib/permissions";
-import { formatTimestamp } from "@/lib/time";
 import {
+  canPublishFolio,
+  canUseFolio,
+  grantedPermissions,
+} from "@/lib/permissions";
+import { formatTimestamp, grpcTimeMillis } from "@/lib/time";
+import {
+  accentActionClass,
   destructiveActionClass,
+  lockedActionClass,
   searchInputClass,
   selectContentClass,
   selectTriggerClass,
-  tableCellClass,
-  tableHeadClass,
-  tableRowClass,
 } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -50,15 +63,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { IconTooltip } from "@/components/IconTooltip";
+import {
+  DataTable,
+  DataTablePagination,
+  SortSelect,
+  type SortOption,
+} from "@/components/DataTable";
 import { StatusPill } from "@/components/StatusPill";
 import { EditProjectsDialog } from "@/components/pages/admin/EditProjectsDialog";
 import { FolioQuotaDialog } from "@/components/pages/admin/FolioQuotaDialog";
@@ -66,22 +78,35 @@ import { FolioQuotaDialog } from "@/components/pages/admin/FolioQuotaDialog";
 const ADMIN_LOCKED = "Administrator accounts can't be changed here";
 const NO_FOLIO = "This user can't use Folio in Tools";
 const ALL = "all";
+const PAGE_SIZE = 20;
 
 const ROLE_OPTIONS = [
-  { value: ALL, label: "All roles" },
+  { value: ALL, label: "All Roles" },
   { value: String(Role.Admin), label: "Admin" },
   { value: String(Role.Tenant), label: "Tenant" },
 ];
 
 const STATUS_OPTIONS = [
-  { value: ALL, label: "All statuses" },
+  { value: ALL, label: "All Statuses" },
   { value: String(UserStatus.Active), label: "Active" },
   { value: String(UserStatus.Disabled), label: "Disabled" },
 ];
 
-const COLUMN_CLASSES: Record<string, string> = {
+const SORT_OPTIONS: SortOption[] = [
+  { id: "email", label: "Email", asc: "A to Z", desc: "Z to A" },
+  { id: "created", label: "Created", asc: "Oldest", desc: "Newest" },
+  { id: "lastLogin", label: "Last Login", asc: "Oldest", desc: "Newest" },
+];
+
+const HEAD_CLASSES: Record<string, string> = {
   email: "pl-4",
-  projects: "max-w-56 text-xs whitespace-normal",
+  actions: "pr-4 text-right",
+};
+
+const COLUMN_CLASSES: Record<string, string> = {
+  email: "pl-4 xl:min-w-56 xl:whitespace-normal xl:wrap-anywhere",
+  projects:
+    "max-w-56 text-xs whitespace-normal [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:whitespace-normal",
   created: "text-muted-foreground text-xs",
   lastLogin: "text-muted-foreground text-xs",
   actions: "pr-4",
@@ -102,6 +127,11 @@ const features = tableFeatures({
   tableMeta: metaHelper<UsersTableMeta>(),
   columnFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
 });
 
 type UserColumn = Column<typeof features, User, unknown>;
@@ -128,6 +158,7 @@ const columns = helper.columns([
   helper.accessor("email", {
     header: "Email",
     filterFn: fuzzyFilter,
+    sortFn: "alphanumeric",
     cell: ({ row, table }) => {
       const user = row.original;
       const failed = table.options.meta!.incomplete.get(user.id);
@@ -156,6 +187,7 @@ const columns = helper.columns([
   helper.accessor("role", {
     header: "Role",
     filterFn: equalsFilter,
+    enableSorting: false,
     cell: ({ row }) => {
       const isAdminRow = row.original.role === Role.Admin;
       return (
@@ -168,6 +200,7 @@ const columns = helper.columns([
   helper.accessor("status", {
     header: "Status",
     filterFn: equalsFilter,
+    enableSorting: false,
     cell: ({ row }) => {
       const isDisabled = row.original.status === UserStatus.Disabled;
       return (
@@ -218,14 +251,18 @@ const columns = helper.columns([
       );
     },
   }),
-  helper.display({
+  helper.accessor((user) => grpcTimeMillis(user.created_at), {
     id: "created",
     header: "Created",
+    sortFn: "basic",
+    sortDescFirst: true,
     cell: ({ row }) => formatTimestamp(row.original.created_at),
   }),
-  helper.display({
+  helper.accessor((user) => grpcTimeMillis(user.last_login_at), {
     id: "lastLogin",
-    header: "Last login",
+    header: "Last Login",
+    sortFn: "basic",
+    sortDescFirst: true,
     cell: ({ row }) =>
       row.original.last_login_at
         ? formatTimestamp(row.original.last_login_at)
@@ -240,6 +277,7 @@ const columns = helper.columns([
       const isAdminRow = user.role === Role.Admin;
       const isSelf = user.id === meta.currentUserId;
       const isDisabled = user.status === UserStatus.Disabled;
+      const canPublish = canPublishFolio(user, meta.projects);
       return (
         <div className="flex items-center justify-end gap-1">
           <EditProjectsDialog
@@ -250,18 +288,33 @@ const columns = helper.columns([
           />
           <FolioQuotaDialog
             user={user}
+            canPublish={canPublish}
             disabled={meta.isBusy}
             disabledReason={
               canUseFolio(user, meta.projects) ? undefined : NO_FOLIO
             }
           />
+          {canPublish && (
+            <IconTooltip label="Published Notes">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Published notes of ${user.email}`}
+                className={accentActionClass}
+                nativeButton={false}
+                render={<Link to={`/admin/published?user=${user.id}`} />}
+              >
+                <Globe aria-hidden="true" />
+              </Button>
+            </IconTooltip>
+          )}
           <ConfirmButton
-            label="Reset password"
+            label="Reset Password"
             icon={<KeyRound aria-hidden="true" />}
             ariaLabel={`Reset password for ${user.email}`}
             title="Reset password?"
             description={`${user.email} is signed out everywhere and gets a new temporary password that you share with them.`}
-            confirmLabel="Reset password"
+            confirmLabel="Reset Password"
             disabled={meta.isBusy}
             disabledReason={
               isSelf ? "Use the Security page for your own password" : undefined
@@ -291,18 +344,20 @@ const columns = helper.columns([
             onConfirm={() => meta.onToggleStatus(user)}
           />
           {meta.incomplete.has(user.id) ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={meta.isBusy}
-              aria-label={`Retry deleting ${user.email}`}
-              title="Retry delete"
-              className={destructiveActionClass}
-              onClick={() => meta.onDelete(user)}
-            >
-              <RotateCcw aria-hidden="true" />
-            </Button>
+            <IconTooltip label="Retry Delete">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={meta.isBusy}
+                focusableWhenDisabled
+                aria-label={`Retry deleting ${user.email}`}
+                className={cn(destructiveActionClass, lockedActionClass)}
+                onClick={() => meta.onDelete(user)}
+              >
+                <RotateCcw aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           ) : (
             <ConfirmButton
               label="Delete"
@@ -310,7 +365,7 @@ const columns = helper.columns([
               ariaLabel={`Delete ${user.email}`}
               title="Delete user?"
               description={`${user.email} loses access immediately, and their data is deleted in every app: Manager portfolio, Wallet and Tools. This can't be undone.`}
-              confirmLabel="Delete user"
+              confirmLabel="Delete User"
               destructive
               disabled={meta.isBusy}
               disabledReason={isAdminRow ? ADMIN_LOCKED : undefined}
@@ -327,10 +382,12 @@ function FilterSelect({
   label,
   options,
   column,
+  onChange,
 }: {
   label: string;
   options: { value: string; label: string }[];
   column?: UserColumn;
+  onChange: () => void;
 }) {
   const filter = column?.getFilterValue() as number | undefined;
 
@@ -341,6 +398,7 @@ function FilterSelect({
       onValueChange={(value) => {
         if (value === null) return;
         column?.setFilterValue(value === ALL ? undefined : Number(value));
+        onChange();
       }}
     >
       <SelectTrigger
@@ -369,16 +427,35 @@ function FilterSelect({
 type UsersTableProps = UsersTableMeta & { users: User[] };
 
 export function UsersTable({ users, ...meta }: UsersTableProps) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  });
+
   const table = useTable({
     features,
     data: users,
     columns,
     meta,
     getRowId,
+    autoResetPageIndex: false,
+    state: { sorting, pagination },
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
   });
 
+  const pageCount = table.getPageCount();
+  if (pagination.pageIndex > 0 && pagination.pageIndex >= pageCount) {
+    setPagination({
+      pageIndex: Math.max(0, pageCount - 1),
+      pageSize: PAGE_SIZE,
+    });
+  }
+
+  const firstPage = () => setPagination({ pageIndex: 0, pageSize: PAGE_SIZE });
   const emailColumn = table.getColumn("email");
-  const rows = table.getRowModel().rows;
+  const matching = table.getPrePaginatedRowModel().rows.length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -391,102 +468,63 @@ export function UsersTable({ users, ...meta }: UsersTableProps) {
           <Input
             type="search"
             aria-label="Filter users by email"
-            placeholder="Filter by email..."
+            placeholder="Filter by email…"
             autoComplete="off"
             spellCheck={false}
             value={(emailColumn?.getFilterValue() as string | undefined) ?? ""}
-            onChange={(e) =>
-              emailColumn?.setFilterValue(e.target.value || undefined)
-            }
+            onChange={(e) => {
+              emailColumn?.setFilterValue(e.target.value || undefined);
+              firstPage();
+            }}
             className={searchInputClass}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <FilterSelect
             label="Filter users by role"
             options={ROLE_OPTIONS}
             column={table.getColumn("role")}
+            onChange={firstPage}
           />
           <FilterSelect
             label="Filter users by status"
             options={STATUS_OPTIONS}
             column={table.getColumn("status")}
+            onChange={firstPage}
+          />
+          <SortSelect
+            options={SORT_OPTIONS}
+            sorting={sorting}
+            onSortingChange={setSorting}
+            className="col-span-2 sm:w-52 xl:hidden"
           />
         </div>
         <p
           aria-live="polite"
           className="text-muted-foreground text-xs sm:ml-auto"
         >
-          {rows.length} of {users.length} users
+          {matching} of {users.length} users
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-neutral-950/20">
-        <Table className="table-stack">
-          <TableHeader>
-            {table.getHeaderGroups().map((group) => (
-              <TableRow
-                key={group.id}
-                className="border-white/10 hover:bg-transparent"
-              >
-                {group.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className={cn(
-                      tableHeadClass,
-                      header.column.id === "email" && "pl-4",
-                      header.column.id === "actions" && "pr-4 text-right",
-                    )}
-                  >
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  {users.length === 0
-                    ? "No users yet."
-                    : "No users match these filters."}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row) => (
-                <TableRow key={row.id} className={tableRowClass}>
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      data-label={
-                        typeof cell.column.columnDef.header === "string"
-                          ? cell.column.columnDef.header
-                          : undefined
-                      }
-                      className={cn(
-                        tableCellClass,
-                        COLUMN_CLASSES[cell.column.id],
-                      )}
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        table={table}
+        label="Users"
+        headClasses={HEAD_CLASSES}
+        columnClasses={COLUMN_CLASSES}
+        empty={
+          users.length === 0 ? "No users yet." : "No users match these filters."
+        }
+      />
+
+      <DataTablePagination
+        pageIndex={pagination.pageIndex}
+        pageCount={pageCount}
+        canPrevious={table.getCanPreviousPage()}
+        canNext={table.getCanNextPage()}
+        onPrevious={() => table.previousPage()}
+        onNext={() => table.nextPage()}
+      />
     </div>
   );
 }

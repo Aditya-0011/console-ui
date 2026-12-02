@@ -8,3 +8,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module "virtual:lucide-aliases" {
+  const aliases: Readonly<Record<string, string>>;
+  export default aliases;
+}

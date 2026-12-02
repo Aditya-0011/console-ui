@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 
-import { Save, X } from "lucide-react";
+import { Save, Trash2, X } from "lucide-react";
 
 import { PASSWORD_MAX_LENGTH, PasswordConfirmFormSchema } from "@/lib/objects";
 import {
@@ -39,6 +39,7 @@ type PasswordConfirmDialogProps = {
   title: string;
   description: React.ReactNode;
   confirmLabel: string;
+  confirmIcon?: React.ReactNode;
   pendingLabel: string;
   destructive?: boolean;
   isPending: boolean;
@@ -52,6 +53,7 @@ export function PasswordConfirmDialog({
   title,
   description,
   confirmLabel,
+  confirmIcon,
   pendingLabel,
   destructive = false,
   isPending,
@@ -166,7 +168,12 @@ export function PasswordConfirmDialog({
                   : submitButtonClass
               }
             >
-              {!destructive && <Save className="size-4" aria-hidden="true" />}
+              {confirmIcon ??
+                (destructive ? (
+                  <Trash2 className="size-4" aria-hidden="true" />
+                ) : (
+                  <Save className="size-4" aria-hidden="true" />
+                ))}
               {isPending ? pendingLabel : confirmLabel}
             </Button>
           </DialogFooter>

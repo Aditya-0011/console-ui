@@ -1,10 +1,12 @@
 import { useId } from "react";
 
 import { type Project } from "@/lib/objects";
-import { projectIcon } from "@/lib/project-icons";
+import { orderedPermissions, prunePermissions } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
+import { ProjectIcon } from "@/components/ProjectIcon";
 
 export type ProjectAccess = {
   project_ids: number[];
@@ -32,11 +34,7 @@ export function ProjectChecklist({
     const granted = projects.filter((p) => projectIds.has(p.id));
     onChange({
       project_ids: granted.map((p) => p.id),
-      permission_ids: granted.flatMap((p) =>
-        (p.permissions ?? [])
-          .filter((permission) => permissionIds.has(permission.id))
-          .map((permission) => permission.id),
-      ),
+      permission_ids: prunePermissions(projects, projectIds, permissionIds),
     });
   };
 
@@ -65,7 +63,6 @@ export function ProjectChecklist({
         <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
           {projects.map((project) => {
             const id = `${baseId}-${project.id}`;
-            const Icon = projectIcon(project.icon);
             const permissions = project.permissions ?? [];
             const isGranted = selectedProjects.has(project.id);
             const showTools = isGranted && permissions.length > 0;
@@ -90,9 +87,9 @@ export function ProjectChecklist({
                     htmlFor={id}
                     className="flex min-w-0 flex-1 items-center gap-2 text-sm"
                   >
-                    <Icon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-lime-500"
+                    <ProjectIcon
+                      name={project.icon}
+                      className="size-4 text-lime-500"
                     />
                     <span className="min-w-0 truncate">{project.name}</span>
                     <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
@@ -106,36 +103,61 @@ export function ProjectChecklist({
                     aria-describedby={noneChecked ? hintId : undefined}
                   >
                     <legend className="sr-only">{project.name} tools</legend>
-                    {permissions.map((permission) => {
-                      const permissionId = `${id}-permission-${permission.id}`;
-                      return (
-                        <div
-                          key={permission.id}
-                          className="flex items-center gap-3"
-                        >
-                          <Checkbox
-                            id={permissionId}
-                            checked={selectedPermissions.has(permission.id)}
-                            onCheckedChange={(checked) =>
-                              togglePermission(permission.id, checked)
-                            }
-                            disabled={disabled}
-                          />
-                          <label
-                            htmlFor={permissionId}
-                            title={permission.description || undefined}
-                            className="flex min-w-0 flex-1 items-center gap-2 text-sm"
+                    {orderedPermissions(project).map(
+                      ({ permission, depth, requires }) => {
+                        const permissionId = `${id}-permission-${permission.id}`;
+                        const blocked =
+                          requires !== undefined &&
+                          !selectedPermissions.has(requires.id);
+                        const needsId = `${permissionId}-needs`;
+                        return (
+                          <div
+                            key={permission.id}
+                            data-depth={depth}
+                            className={cn(
+                              "flex items-center gap-3",
+                              depth > 0 && "ml-2 border-l border-white/10 pl-5",
+                            )}
                           >
-                            <span className="min-w-0 truncate">
-                              {permission.name}
-                            </span>
-                            <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
-                              {permission.slug}
-                            </span>
-                          </label>
-                        </div>
-                      );
-                    })}
+                            <Checkbox
+                              id={permissionId}
+                              checked={
+                                !blocked &&
+                                selectedPermissions.has(permission.id)
+                              }
+                              onCheckedChange={(checked) =>
+                                togglePermission(permission.id, checked)
+                              }
+                              disabled={disabled || blocked}
+                              aria-describedby={blocked ? needsId : undefined}
+                            />
+                            <label
+                              htmlFor={permissionId}
+                              title={permission.description || undefined}
+                              className={cn(
+                                "flex min-w-0 flex-1 items-center gap-2 text-sm",
+                                blocked && "text-muted-foreground",
+                              )}
+                            >
+                              <span className="min-w-0 truncate">
+                                {permission.name}
+                              </span>
+                              <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
+                                {permission.slug}
+                              </span>
+                              {blocked && (
+                                <span
+                                  id={needsId}
+                                  className="text-muted-foreground ml-auto shrink-0 text-xs"
+                                >
+                                  Needs {requires.name}
+                                </span>
+                              )}
+                            </label>
+                          </div>
+                        );
+                      },
+                    )}
                     {noneChecked && (
                       <p
                         id={hintId}

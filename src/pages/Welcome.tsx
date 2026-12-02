@@ -125,7 +125,7 @@ export default function Welcome() {
                 onClick={() => void handleContinue()}
                 className={primaryButtonClass}
               >
-                {isLeaving ? "Continuing..." : "Continue"}
+                {isLeaving ? "Continuing…" : "Continue"}
               </Button>
             </div>
           ) : (
@@ -181,7 +181,7 @@ export default function Welcome() {
                     disabled={isPending}
                     className={primaryButtonClass}
                   >
-                    {isPending ? "Saving..." : "Set password"}
+                    {isPending ? "Saving…" : "Set Password"}
                   </Button>
                 </Field>
               </FieldGroup>

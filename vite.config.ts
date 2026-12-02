@@ -1,16 +1,26 @@
-import { defineConfig } from "vite";
+import { createLogger, defineConfig, loadEnv } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
+import { checkEnv } from "./env.config.ts";
+import { lucideAliasesPlugin } from "./icons.config.ts";
+
 // https://vite.dev/config/
-export default defineConfig(() => {
+export default defineConfig(({ command, mode }) => {
+  const { errors } = checkEnv(loadEnv(mode, process.cwd(), "VITE_"));
+  if (errors.length > 0) {
+    const message = `Invalid environment variables:\n  - ${errors.join("\n  - ")}`;
+    if (command === "build") throw new Error(message);
+    createLogger().warn(message);
+  }
   return {
     plugins: [
       tailwindcss(),
       react(),
       babel({ presets: [reactCompilerPreset()] }),
+      lucideAliasesPlugin(),
     ],
     resolve: {
       alias: {
@@ -35,8 +45,16 @@ export default defineConfig(() => {
                 test: /node_modules\/@tanstack\/(query-core|react-query)\//,
               },
               {
+                name: "preload-helper",
+                test: /vite\/preload-helper/,
+              },
+              {
                 name: "lucide-react",
-                test: /node_modules\/lucide-react\//,
+                test: /node_modules\/lucide-react\/(?!dynamic\.mjs|dist\/esm\/(icons\/|DynamicIcon|dynamicIconImports))/,
+              },
+              {
+                name: "lucide-dynamic",
+                test: /node_modules\/lucide-react\/(dynamic\.mjs|dist\/esm\/(DynamicIcon|dynamicIconImports)\.mjs)/,
               },
               {
                 name: "luxon",
