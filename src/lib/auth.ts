@@ -78,6 +78,10 @@ export const authStore = {
   },
 };
 
+export function isSessionPending(auth: AuthSnapshot): boolean {
+  return !auth.identity && auth.isVerifying;
+}
+
 export function isAdmin(identity: Identity | null): boolean {
   return identity?.role === Role.Admin;
 }

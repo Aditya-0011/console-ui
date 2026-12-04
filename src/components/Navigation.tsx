@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -16,6 +16,7 @@ import { useDataMutation } from "@/api/handler";
 import { useAuth } from "@/contexts/AuthContext";
 
 import { type SimpleResponse } from "@/lib/types";
+import type { FileRouteTypes } from "@/routeTree.gen";
 
 import {
   Sidebar,
@@ -32,7 +33,7 @@ import {
 
 type NavigationOption = {
   title: string;
-  url: string;
+  url: FileRouteTypes["to"];
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   needsApiKey?: boolean;
 };
@@ -101,7 +102,7 @@ function NavGroup({
 
 export function Navigation() {
   const { logout, identity, isAdmin, canUseApiKey } = useAuth();
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const queryClient = useQueryClient();
 
   const { mutate, isPending } = useDataMutation<null, SimpleResponse>(

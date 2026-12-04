@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { RotateCw } from "lucide-react";
@@ -47,15 +47,12 @@ function userLabel(id: number, email: string | null | undefined): string {
   return email ?? `User #${id}`;
 }
 
-function parseUserId(value: string | null): number | null {
-  if (!value || !/^\d+$/.test(value)) return null;
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 export default function Published() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const userId = parseUserId(searchParams.get("user"));
+  const userId = useSearch({
+    from: "/_app/_admin/admin/published",
+    select: (search) => search.user ?? null,
+  });
+  const navigate = useNavigate({ from: "/admin/published" });
 
   const published = useDataQuery<null, unknown>(
     "tools",
@@ -153,15 +150,10 @@ export default function Published() {
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const setUser = (next: number | null) =>
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        if (next === null) params.delete("user");
-        else params.set("user", String(next));
-        return params;
-      },
-      { replace: true },
-    );
+    navigate({
+      search: (current) => ({ ...current, user: next ?? undefined }),
+      replace: true,
+    });
 
   return (
     <div className="mx-auto flex w-full flex-col gap-6 text-white">

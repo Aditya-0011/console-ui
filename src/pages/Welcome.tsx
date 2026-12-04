@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 
 import { ShieldCheck } from "lucide-react";
@@ -39,7 +39,9 @@ const FIELDS = [
 
 export default function Welcome() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const { redirect: redirectTarget, next } = useSearch({
+    from: "/_welcome/welcome",
+  });
   const { identity, completeFirstLogin } = useAuth();
 
   // Step 2 state: the codes exist only here, only until the user continues.
@@ -70,21 +72,20 @@ export default function Welcome() {
   const handleContinue = async () => {
     if (!identity) return;
     setIsLeaving(true);
-    const redirectTarget = searchParams.get("redirect");
     const finishedIdentity = { ...identity, must_change_password: false };
     if (redirectTarget) {
       const leaving = await followProjectRedirect(
         redirectTarget,
         finishedIdentity,
-        searchParams.get("next"),
+        next,
       );
       if (leaving) return;
     }
     completeFirstLogin();
-    navigate(
-      consoleNextPath(redirectTarget ? null : searchParams.get("next")),
-      { replace: true },
-    );
+    navigate({
+      href: consoleNextPath(redirectTarget ? null : next),
+      replace: true,
+    });
   };
 
   return (

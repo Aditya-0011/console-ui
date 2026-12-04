@@ -2,6 +2,7 @@ import { createLogger, defineConfig, loadEnv } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import path from "node:path";
 
 import { checkEnv } from "./env.config.ts";
@@ -18,6 +19,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       tailwindcss(),
+      tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       lucideAliasesPlugin(),
@@ -37,8 +39,8 @@ export default defineConfig(({ command, mode }) => {
                 test: /node_modules\/(react|react-dom|scheduler)\//,
               },
               {
-                name: "react-router",
-                test: /node_modules\/react-router\//,
+                name: "tanstack-router",
+                test: /node_modules\/@tanstack\/(react-router|router-core|history)\//,
               },
               {
                 name: "react-query",

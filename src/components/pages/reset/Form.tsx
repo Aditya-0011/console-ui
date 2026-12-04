@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 
@@ -43,7 +43,7 @@ export function Form() {
       toast.success(
         data.message || "Password reset. Log in with your new password.",
       );
-      navigate("/login", { replace: true });
+      navigate({ to: "/login", replace: true });
     },
   });
 

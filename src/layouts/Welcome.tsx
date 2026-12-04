@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Outlet } from "@tanstack/react-router";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { SessionLoading } from "@/components/SessionLoading";
@@ -8,14 +8,11 @@ export function WelcomeLayout() {
   const { isAuthenticated, isVerifying, identity, mustChangePassword } =
     useAuth();
 
-  if (!isAuthenticated) {
-    return isVerifying ? <SessionLoading /> : <Navigate to="/login" replace />;
-  }
-  if (!identity) {
-    return isVerifying ? <SessionLoading /> : <Navigate to="/" replace />;
+  if (!isAuthenticated || !identity) {
+    return isVerifying ? <SessionLoading /> : null;
   }
   if (!mustChangePassword) {
-    return <Navigate to="/" replace />;
+    return null;
   }
 
   return (

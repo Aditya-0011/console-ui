@@ -7,12 +7,13 @@ import {
   type Identity,
   type ProjectsResponse,
 } from "@/lib/types";
+import type { RedirectSearch } from "@/lib/search";
 
 /**
  * Only same-origin absolute paths ("/transactions?page=2") are accepted, so
  * ?next= can never point the browser at another host.
  */
-function safeNextPath(next: string | null): string | null {
+function safeNextPath(next: string | null | undefined): string | null {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
   if (/[\\\s]/.test(next)) return null;
   return next;
@@ -20,14 +21,14 @@ function safeNextPath(next: string | null): string | null {
 
 const PUBLIC_PATHS = /^\/(login|reset|welcome)(?:[/?#]|$)/;
 
-export function consoleNextPath(next: string | null): string {
+export function consoleNextPath(next: string | null | undefined): string {
   const path = safeNextPath(next);
   return path && !PUBLIC_PATHS.test(path) ? path : "/";
 }
 
-export function loginPath(pathname: string, search: string): string {
-  if (pathname === "/") return "/login";
-  return `/login?next=${encodeURIComponent(pathname + search)}`;
+export function loginSearch(pathname: string, search: string): RedirectSearch {
+  if (pathname === "/") return {};
+  return { next: pathname + search };
 }
 
 /**
@@ -39,7 +40,7 @@ export function loginPath(pathname: string, search: string): string {
 export async function followProjectRedirect(
   target: string,
   identity: Identity,
-  next: string | null = null,
+  next: string | null | undefined = null,
 ): Promise<boolean> {
   const wanted = target.trim().toLowerCase();
   if (!wanted) return false;

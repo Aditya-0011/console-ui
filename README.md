@@ -19,7 +19,7 @@ This section explains the technologies and physical layout of the console UI.
 - **Styling**: Styled with Tailwind CSS v4, utilizing `shadcn` tooling and `@base-ui/react` primitives
 - **State**: Uses `@tanstack/react-query` for asynchronous state management and `@tanstack/react-form` for complex form handling
 - **Data Grids**: Admin Users, Projects, Published Notes, Orphaned Data and the Security sessions list use `@tanstack/react-table` v9 through a shared `DataTable` component (sortable headers, pagination, a sort menu when headers are hidden on small screens). Users keeps its email, role, and status filters; Published Notes adds search and a user filter
-- **Routing**: Client-side navigation handled by React Router v8
+- **Routing**: Client-side navigation handled by TanStack Router (file-based routes in `src/routes`)
 
 ### Project structure
 

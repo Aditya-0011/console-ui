@@ -1,7 +1,6 @@
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Outlet, useLocation } from "@tanstack/react-router";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { loginPath } from "@/lib/redirect";
 
 import { Navigation } from "@/components/Navigation";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -15,31 +14,19 @@ import {
 } from "@/components/ui/sidebar";
 
 export function RootLayout() {
-  const {
-    isAuthenticated,
-    isVerifying,
-    identity,
-    mustChangePassword,
-    signedOut,
-  } = useAuth();
-  const { pathname, search } = useLocation();
+  const { isAuthenticated, isVerifying, identity, mustChangePassword } =
+    useAuth();
+  const pathname = useLocation({ select: (location) => location.pathname });
 
   if (!isAuthenticated) {
-    return isVerifying ? (
-      <SessionLoading />
-    ) : (
-      <Navigate
-        to={signedOut ? "/login" : loginPath(pathname, search)}
-        replace
-      />
-    );
+    return isVerifying ? <SessionLoading /> : null;
   }
   // Wait for the Identity so role-based navigation renders correctly.
   if (!identity && isVerifying) {
     return <SessionLoading />;
   }
   if (mustChangePassword) {
-    return <Navigate to="/welcome" replace />;
+    return null;
   }
 
   return (

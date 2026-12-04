@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 import { rankItem } from "@tanstack/match-sorter-utils";
 import {
   columnFilteringFeature,
@@ -302,7 +302,9 @@ const columns = helper.columns([
                 aria-label={`Published notes of ${user.email}`}
                 className={accentActionClass}
                 nativeButton={false}
-                render={<Link to={`/admin/published?user=${user.id}`} />}
+                render={
+                  <Link to="/admin/published" search={{ user: user.id }} />
+                }
               >
                 <Globe aria-hidden="true" />
               </Button>

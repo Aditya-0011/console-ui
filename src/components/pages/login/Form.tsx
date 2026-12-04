@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -31,10 +31,10 @@ import { PasswordInput } from "@/components/PasswordInput";
 export function Form({ className, ...props }: React.ComponentProps<"div">) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const { redirect: redirectTarget, next } = useSearch({
+    from: "/_login/login",
+  });
   const { login } = useAuth();
-
-  const redirectTarget = searchParams.get("redirect");
 
   const { mutateAsync, isPending } = useDataMutation<LoginRequest, Identity>(
     "auth",
@@ -75,16 +75,14 @@ export function Form({ className, ...props }: React.ComponentProps<"div">) {
         const leaving = await followProjectRedirect(
           redirectTarget,
           identity,
-          searchParams.get("next"),
+          next,
         );
         if (leaving) return;
       }
-      navigate(
-        consoleNextPath(redirectTarget ? null : searchParams.get("next")),
-        {
-          replace: true,
-        },
-      );
+      navigate({
+        href: consoleNextPath(redirectTarget ? null : next),
+        replace: true,
+      });
     },
   });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 
@@ -233,7 +233,8 @@ function QuotaForm({
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
             Still has public notes without the publishing permission.
             <Link
-              to={`/admin/published?user=${user.id}`}
+              to="/admin/published"
+              search={{ user: user.id }}
               className="text-lime-500 underline-offset-2 hover:text-lime-400 hover:underline"
             >
               View Published Notes
