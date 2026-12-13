@@ -29,7 +29,7 @@ export default function Mcp() {
   >("auth", "/tokens/revoke", false, {
     invalidateKey: [["tokens"]],
     onSuccess: (response) =>
-      toast.success(response.message || "Access token revoked"),
+      toast.success(response.message || "Access revoked"),
   });
 
   if (isLoading) {
@@ -59,7 +59,8 @@ export default function Mcp() {
       <Connection />
       {tokens.length === 0 ? (
         <p className="text-muted-foreground py-6 text-center text-sm">
-          No tokens yet. Create one for each client you want to connect.
+          Nothing connected yet. Apps you connect and tokens you create appear
+          here.
         </p>
       ) : (
         <TokenList

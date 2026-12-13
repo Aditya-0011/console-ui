@@ -8,7 +8,7 @@ The root administrative dashboard for managing the platform.
 
 ## Overview
 
-The console UI acts as the secure entry point and primary access dashboard for the platform. It interfaces with the `gateway` API to provide login mechanisms, manage API keys and MCP access tokens, and act as a central hub to navigate to other internal applications.
+The console UI acts as the secure entry point and primary access dashboard for the platform. It interfaces with the `gateway` API to provide login mechanisms, manage API keys, MCP access tokens and connected apps, and act as a central hub to navigate to other internal applications.
 
 ## Architecture
 
@@ -50,7 +50,8 @@ The console maps strictly to the platform's security boundaries:
 - `/`: A navigational hub linking to other secured platform modules (`/apps` redirects here)
 - `/security`: Password change, backup codes, and active sessions
 - `/api-key`: A dedicated interface to generate, view, rotate, and revoke API keys required by external portfolio frontends, and manage their allowed origins (`/secrets` redirects here)
-- `/mcp`: MCP Access, for users with Folio: the server URL, and personal access tokens with per-token permissions, an optional folder limit and an expiry
+- `/mcp`: MCP Access, for users with Folio: the server URL, and personal access tokens with per-token permissions, an optional folder limit and an expiry. Apps connected through OAuth are listed, edited and disconnected here too
+- `/connect`: Consent page for an MCP client signing in through OAuth. The gateway opens it with `?request=<id>`; the user picks permissions, folders and an expiry, or declines
 - `/admin/users` and `/admin/projects`: Administrator-only user and project management, including per-tool permissions (for example Tools → Folio, Stencil, and Folio publishing nested under Folio) and per-user note quotas including the published-note limit. Deleting a user removes their data in every app first, and offers a retry if one app fails
 - `/admin/published`: Administrator-only list of every published Folio note across users, with search, sorting, a user filter (`?user=<id>`, linked from the Users page and the note quota dialog), open and unpublish actions
 - `/admin/orphans`: Administrator-only report of data an app still holds for user ids that no longer exist, with a purge per row

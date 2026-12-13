@@ -100,13 +100,23 @@ export type RotateKeyResponse = { key: string; updated_at: GrpcTimestamp };
 export type AccessToken = {
   id: number;
   name: string;
-  hint: string;
+  hint?: string;
+  client_id?: string;
   scopes: string[];
   folders?: string[];
   created_at: GrpcTimestamp;
   expires_at: GrpcTimestamp;
   last_used_at?: GrpcTimestamp;
 };
+export type ConnectRequest = { request: string };
+export type ConnectDetails = {
+  name: string;
+  client_host?: string;
+  redirect_kind: "web" | "local" | "app";
+  redirect_to: string;
+  scopes: string[];
+};
+export type ConnectResponse = { redirect_url: string };
 export type AccessTokensResponse = { tokens?: AccessToken[] };
 export type CreateAccessTokenResponse = { token: AccessToken; secret: string };
 export type AddUserResponse = { user: User; temporary_password: string };

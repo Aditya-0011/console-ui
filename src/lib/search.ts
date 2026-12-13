@@ -34,6 +34,16 @@ export function validateRedirectSearch(
   };
 }
 
+export type ConnectSearch = {
+  request?: string;
+};
+
+export function validateConnectSearch(
+  search: Record<string, unknown>,
+): ConnectSearch {
+  return { request: searchString(search.request) };
+}
+
 export function validatePublishedSearch(
   search: Record<string, unknown>,
 ): PublishedSearch {

@@ -17,6 +17,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/_admin'
 import { Route as AppApiKeyRouteImport } from './routes/_app/_apiKey'
 import { Route as AppMcpRouteImport } from './routes/_app/_mcp'
 import { Route as AppAppsRouteImport } from './routes/_app/apps'
+import { Route as AppConnectRouteImport } from './routes/_app/connect'
 import { Route as AppSecurityRouteImport } from './routes/_app/security'
 import { Route as LoginLoginRouteImport } from './routes/_login/login'
 import { Route as LoginResetRouteImport } from './routes/_login/reset'
@@ -61,6 +62,11 @@ const AppMcpRoute = AppMcpRouteImport.update({
 const AppAppsRoute = AppAppsRouteImport.update({
   id: '/apps',
   path: '/apps',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConnectRoute = AppConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSecurityRoute = AppSecurityRouteImport.update({
@@ -122,6 +128,7 @@ const AppAdminAdminUsersRoute = AppAdminAdminUsersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/apps': typeof AppAppsRoute
+  '/connect': typeof AppConnectRoute
   '/security': typeof AppSecurityRoute
   '/login': typeof LoginLoginRoute
   '/reset': typeof LoginResetRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/apps': typeof AppAppsRoute
+  '/connect': typeof AppConnectRoute
   '/security': typeof AppSecurityRoute
   '/login': typeof LoginLoginRoute
   '/reset': typeof LoginResetRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_app/_apiKey': typeof AppApiKeyRouteWithChildren
   '/_app/_mcp': typeof AppMcpRouteWithChildren
   '/_app/apps': typeof AppAppsRoute
+  '/_app/connect': typeof AppConnectRoute
   '/_app/security': typeof AppSecurityRoute
   '/_login/login': typeof LoginLoginRoute
   '/_login/reset': typeof LoginResetRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/apps'
+    | '/connect'
     | '/security'
     | '/login'
     | '/reset'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/apps'
+    | '/connect'
     | '/security'
     | '/login'
     | '/reset'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_app/_apiKey'
     | '/_app/_mcp'
     | '/_app/apps'
+    | '/_app/connect'
     | '/_app/security'
     | '/_login/login'
     | '/_login/reset'
@@ -287,6 +299,13 @@ declare module '@tanstack/react-router' {
       path: '/apps'
       fullPath: '/apps'
       preLoaderRoute: typeof AppAppsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/connect': {
+      id: '/_app/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof AppConnectRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/security': {
@@ -417,6 +436,7 @@ interface AppRouteChildren {
   AppApiKeyRoute: typeof AppApiKeyRouteWithChildren
   AppMcpRoute: typeof AppMcpRouteWithChildren
   AppAppsRoute: typeof AppAppsRoute
+  AppConnectRoute: typeof AppConnectRoute
   AppSecurityRoute: typeof AppSecurityRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -426,6 +446,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppApiKeyRoute: AppApiKeyRouteWithChildren,
   AppMcpRoute: AppMcpRouteWithChildren,
   AppAppsRoute: AppAppsRoute,
+  AppConnectRoute: AppConnectRoute,
   AppSecurityRoute: AppSecurityRoute,
   AppIndexRoute: AppIndexRoute,
 }

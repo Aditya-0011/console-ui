@@ -152,6 +152,9 @@ export type CreateAccessTokenRequest = {
   folders: string[];
   expires_in_days: number;
 };
+export type ApproveConnectionRequest = CreateAccessTokenRequest & {
+  request: string;
+};
 export type UpdateAccessTokenRequest = {
   id: number;
   name: string;

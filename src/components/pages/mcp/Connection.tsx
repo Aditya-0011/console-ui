@@ -66,13 +66,17 @@ export function Connection() {
           <h2>Connect a Client</h2>
         </CardTitle>
         <CardDescription>
-          Works with any MCP client that supports Streamable HTTP and custom
-          headers. Notes the assistant reads are sent to its AI provider.
-          Encrypted notes are never available.
+          Add the server URL to your app and sign in when it asks. Notes the
+          assistant reads are sent to its AI provider. Encrypted notes are never
+          available.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <CopyRow label="Server URL" value={SERVER_URL} />
+        <p className="text-muted-foreground text-xs">
+          If your app can&apos;t sign in, create a token and send it as a header
+          instead.
+        </p>
         <CopyRow label="Header" value={AUTH_HEADER} />
         <CopyRow label="Example Config" value={JSON_CONFIG} />
         <p className="text-muted-foreground text-xs">

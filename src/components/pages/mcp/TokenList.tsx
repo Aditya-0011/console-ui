@@ -25,6 +25,7 @@ export function TokenList({
     <ul className="flex flex-col gap-3">
       {tokens.map((token) => {
         const expired = grpcTimeMillis(token.expires_at) <= now;
+        const connected = Boolean(token.client_id);
         const folders = token.folders ?? [];
         return (
           <li
@@ -36,12 +37,16 @@ export function TokenList({
                 <h3 className="min-w-0 font-medium wrap-anywhere">
                   {token.name}
                 </h3>
-                <code
-                  translate="no"
-                  className="text-muted-foreground font-mono text-xs"
-                >
-                  {token.hint}…
-                </code>
+                {connected ? (
+                  <StatusPill tone="neutral">Connected App</StatusPill>
+                ) : (
+                  <code
+                    translate="no"
+                    className="text-muted-foreground font-mono text-xs"
+                  >
+                    {token.hint}…
+                  </code>
+                )}
                 {expired && <StatusPill tone="danger">Expired</StatusPill>}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -67,13 +72,13 @@ export function TokenList({
             <div className="flex shrink-0 items-center gap-1">
               {!expired && <TokenDialog token={token} />}
               <ConfirmButton
-                label="Revoke Token"
-                ariaLabel={`Revoke ${token.name}`}
+                label={connected ? "Disconnect App" : "Revoke Token"}
+                ariaLabel={`${connected ? "Disconnect" : "Revoke"} ${token.name}`}
                 icon={<Ban aria-hidden="true" />}
                 confirmIcon={<Ban className="size-4" aria-hidden="true" />}
-                title="Revoke token"
+                title={connected ? "Disconnect app" : "Revoke token"}
                 description={`"${token.name}" stops working immediately. This can't be undone.`}
-                confirmLabel="Revoke"
+                confirmLabel={connected ? "Disconnect" : "Revoke"}
                 destructive
                 disabled={isRevoking}
                 onConfirm={() => onRevoke(token)}
