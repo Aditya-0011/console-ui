@@ -91,6 +91,23 @@ export function canUseApiKey(identity: Identity | null): boolean {
   return isAdmin(identity) || (identity?.projects.includes("manager") ?? false);
 }
 
+export function canUseMcp(identity: Identity | null): boolean {
+  return (
+    isAdmin(identity) ||
+    Boolean(
+      identity?.projects.includes("tools") &&
+      identity.permissions?.includes("tools.folio"),
+    )
+  );
+}
+
+export function canPublishNotes(identity: Identity | null): boolean {
+  return (
+    isAdmin(identity) ||
+    (identity?.permissions?.includes("tools.folio-publish") ?? false)
+  );
+}
+
 window.addEventListener("storage", (event) => {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
   const isAuthenticated = event.newValue === "true";

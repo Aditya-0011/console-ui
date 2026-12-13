@@ -97,6 +97,18 @@ export type GetKeyResponse = {
 };
 export type KeyOriginsResponse = { origins?: string[] };
 export type RotateKeyResponse = { key: string; updated_at: GrpcTimestamp };
+export type AccessToken = {
+  id: number;
+  name: string;
+  hint: string;
+  scopes: string[];
+  folders?: string[];
+  created_at: GrpcTimestamp;
+  expires_at: GrpcTimestamp;
+  last_used_at?: GrpcTimestamp;
+};
+export type AccessTokensResponse = { tokens?: AccessToken[] };
+export type CreateAccessTokenResponse = { token: AccessToken; secret: string };
 export type AddUserResponse = { user: User; temporary_password: string };
 export type TemporaryPasswordResponse = { temporary_password: string };
 export type NoteQuota = {

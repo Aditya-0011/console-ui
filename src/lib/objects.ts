@@ -102,6 +102,63 @@ export const AddUserFormSchema = z.object({
 });
 export type AddUserRequest = z.infer<typeof AddUserFormSchema>;
 
+export const TOKEN_EXPIRY_DAYS = [7, 30, 90, 365] as const;
+export const MAX_ACCESS_TOKENS = 20;
+
+const MAX_TOKEN_FOLDERS = 10;
+const FOLDER_PATTERN =
+  /^[\p{L}\p{N} ._()-]{1,64}(\/[\p{L}\p{N} ._()-]{1,64}){0,9}$/u;
+
+export function parseFolders(text: string): string[] {
+  const folders = text
+    .split("\n")
+    .map((line) => line.trim().replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean);
+  return [...new Set(folders)];
+}
+
+export const AccessTokenFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Name is required")
+      .max(60, "Name can be at most 60 characters long"),
+    scopes: z.array(z.string()).min(1, "Choose at least one permission"),
+    limited: z.boolean(),
+    folders: z.string(),
+    expires_in_days: z.number(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.limited) return;
+    const folders = parseFolders(value.folders);
+    const invalid = folders.find(
+      (folder) => folder.length > 255 || !FOLDER_PATTERN.test(folder),
+    );
+    const message =
+      folders.length === 0
+        ? "Enter at least one folder, or allow all folders"
+        : folders.length > MAX_TOKEN_FOLDERS
+          ? `At most ${MAX_TOKEN_FOLDERS} folders`
+          : invalid
+            ? `"${invalid}" isn't a valid folder path`
+            : null;
+    if (message) ctx.addIssue({ code: "custom", path: ["folders"], message });
+  });
+export type AccessTokenForm = z.infer<typeof AccessTokenFormSchema>;
+export type CreateAccessTokenRequest = {
+  name: string;
+  scopes: string[];
+  folders: string[];
+  expires_in_days: number;
+};
+export type UpdateAccessTokenRequest = {
+  id: number;
+  name: string;
+  scopes: string[];
+  folders: string[];
+};
+
 export type TargetUserRequest = { target_user_id: number };
 export type UserStatusRequest = TargetUserRequest & { status: UserStatus };
 export type UserProjectsRequest = TargetUserRequest & {

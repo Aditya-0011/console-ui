@@ -1,0 +1,85 @@
+import { Copy } from "lucide-react";
+
+import { API_URLS } from "@/lib/env";
+import { accentActionClass } from "@/lib/styles";
+import { copyText } from "@/lib/utils";
+
+import { IconTooltip } from "@/components/IconTooltip";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+const SERVER_URL = `${API_URLS.tools}/mcp`;
+const AUTH_HEADER = "Authorization: Bearer YOUR_TOKEN";
+const JSON_CONFIG = JSON.stringify(
+  {
+    mcpServers: {
+      folio: {
+        type: "http",
+        url: SERVER_URL,
+        headers: { Authorization: "Bearer YOUR_TOKEN" },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm">{label}</span>
+      <div className="flex items-center justify-between gap-2 rounded-md border border-neutral-800 bg-neutral-900/50 py-1 pr-1 pl-3">
+        <code
+          translate="no"
+          className="min-w-0 py-1 font-mono text-xs break-all whitespace-pre-wrap text-lime-400"
+        >
+          {value}
+        </code>
+        <IconTooltip label={`Copy ${label}`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Copy ${label}`}
+            onClick={() => copyText(value, `${label} copied`)}
+            className={accentActionClass}
+          >
+            <Copy aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+      </div>
+    </div>
+  );
+}
+
+export function Connection() {
+  return (
+    <Card className="bg-muted/5 ring ring-white/10">
+      <CardHeader>
+        <CardTitle className="text-lg leading-tight font-semibold tracking-tight">
+          <h2>Connect a Client</h2>
+        </CardTitle>
+        <CardDescription>
+          Works with any MCP client that supports Streamable HTTP and custom
+          headers. Notes the assistant reads are sent to its AI provider.
+          Encrypted notes are never available.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <CopyRow label="Server URL" value={SERVER_URL} />
+        <CopyRow label="Header" value={AUTH_HEADER} />
+        <CopyRow label="Example Config" value={JSON_CONFIG} />
+        <p className="text-muted-foreground text-xs">
+          Replace YOUR_TOKEN with a token from this page. Some clients use
+          different key names, so check your client&apos;s MCP documentation.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

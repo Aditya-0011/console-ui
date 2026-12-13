@@ -7,6 +7,7 @@ import {
   Globe,
   KeyRound,
   LogOut,
+  Plug,
   ShieldCheck,
   Unlink,
   Users,
@@ -36,12 +37,14 @@ type NavigationOption = {
   url: FileRouteTypes["to"];
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   needsApiKey?: boolean;
+  needsMcp?: boolean;
 };
 
 const accountItems: NavigationOption[] = [
   { title: "Apps", url: "/", icon: AppWindow },
   { title: "Security", url: "/security", icon: ShieldCheck },
   { title: "API Key", url: "/api-key", icon: KeyRound, needsApiKey: true },
+  { title: "MCP Access", url: "/mcp", icon: Plug, needsMcp: true },
 ];
 
 const adminItems: NavigationOption[] = [
@@ -101,7 +104,7 @@ function NavGroup({
 }
 
 export function Navigation() {
-  const { logout, identity, isAdmin, canUseApiKey } = useAuth();
+  const { logout, identity, isAdmin, canUseApiKey, canUseMcp } = useAuth();
   const pathname = useLocation({ select: (location) => location.pathname });
   const queryClient = useQueryClient();
 
@@ -118,7 +121,8 @@ export function Navigation() {
   );
 
   const visibleAccountItems = accountItems.filter(
-    (item) => !item.needsApiKey || canUseApiKey,
+    (item) =>
+      (!item.needsApiKey || canUseApiKey) && (!item.needsMcp || canUseMcp),
   );
 
   return (

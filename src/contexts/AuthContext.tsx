@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from "react";
 
-import { authStore, canUseApiKey, isAdmin } from "@/lib/auth";
+import {
+  authStore,
+  canPublishNotes,
+  canUseApiKey,
+  canUseMcp,
+  isAdmin,
+} from "@/lib/auth";
 
 export function useAuth() {
   const { isAuthenticated, isVerifying, identity, signedOut } =
@@ -12,6 +18,8 @@ export function useAuth() {
     signedOut,
     isAdmin: isAdmin(identity),
     canUseApiKey: canUseApiKey(identity),
+    canUseMcp: canUseMcp(identity),
+    canPublishNotes: canPublishNotes(identity),
     mustChangePassword: identity?.must_change_password ?? false,
     login: authStore.login,
     logout: authStore.logout,

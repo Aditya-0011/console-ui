@@ -13,3 +13,8 @@ export function ApiKeyRoute() {
   const { canUseApiKey } = useAuth();
   return canUseApiKey ? <Outlet /> : null;
 }
+
+export function McpRoute() {
+  const { canUseMcp } = useAuth();
+  return canUseMcp ? <Outlet /> : null;
+}

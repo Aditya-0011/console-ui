@@ -15,6 +15,7 @@ import { Route as WelcomeRouteImport } from './routes/_welcome'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/_admin'
 import { Route as AppApiKeyRouteImport } from './routes/_app/_apiKey'
+import { Route as AppMcpRouteImport } from './routes/_app/_mcp'
 import { Route as AppAppsRouteImport } from './routes/_app/apps'
 import { Route as AppSecurityRouteImport } from './routes/_app/security'
 import { Route as LoginLoginRouteImport } from './routes/_login/login'
@@ -22,6 +23,7 @@ import { Route as LoginResetRouteImport } from './routes/_login/reset'
 import { Route as WelcomeWelcomeRouteImport } from './routes/_welcome/welcome'
 import { Route as AppApiKeyApiKeyRouteImport } from './routes/_app/_apiKey/api-key'
 import { Route as AppApiKeySecretsRouteImport } from './routes/_app/_apiKey/secrets'
+import { Route as AppMcpMcpRouteImport } from './routes/_app/_mcp/mcp'
 import { Route as AppAdminAdminOrphansRouteImport } from './routes/_app/_admin/admin/orphans'
 import { Route as AppAdminAdminProjectsRouteImport } from './routes/_app/_admin/admin/projects'
 import { Route as AppAdminAdminPublishedRouteImport } from './routes/_app/_admin/admin/published'
@@ -50,6 +52,10 @@ const AppAdminRoute = AppAdminRouteImport.update({
 } as any)
 const AppApiKeyRoute = AppApiKeyRouteImport.update({
   id: '/_apiKey',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMcpRoute = AppMcpRouteImport.update({
+  id: '/_mcp',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAppsRoute = AppAppsRouteImport.update({
@@ -87,6 +93,11 @@ const AppApiKeySecretsRoute = AppApiKeySecretsRouteImport.update({
   path: '/secrets',
   getParentRoute: () => AppApiKeyRoute,
 } as any)
+const AppMcpMcpRoute = AppMcpMcpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => AppMcpRoute,
+} as any)
 const AppAdminAdminOrphansRoute = AppAdminAdminOrphansRouteImport.update({
   id: '/admin/orphans',
   path: '/admin/orphans',
@@ -117,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeWelcomeRoute
   '/api-key': typeof AppApiKeyApiKeyRoute
   '/secrets': typeof AppApiKeySecretsRoute
+  '/mcp': typeof AppMcpMcpRoute
   '/admin/orphans': typeof AppAdminAdminOrphansRoute
   '/admin/projects': typeof AppAdminAdminProjectsRoute
   '/admin/published': typeof AppAdminAdminPublishedRoute
@@ -131,6 +143,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeWelcomeRoute
   '/api-key': typeof AppApiKeyApiKeyRoute
   '/secrets': typeof AppApiKeySecretsRoute
+  '/mcp': typeof AppMcpMcpRoute
   '/admin/orphans': typeof AppAdminAdminOrphansRoute
   '/admin/projects': typeof AppAdminAdminProjectsRoute
   '/admin/published': typeof AppAdminAdminPublishedRoute
@@ -143,6 +156,7 @@ export interface FileRoutesById {
   '/_welcome': typeof WelcomeRouteWithChildren
   '/_app/_admin': typeof AppAdminRouteWithChildren
   '/_app/_apiKey': typeof AppApiKeyRouteWithChildren
+  '/_app/_mcp': typeof AppMcpRouteWithChildren
   '/_app/apps': typeof AppAppsRoute
   '/_app/security': typeof AppSecurityRoute
   '/_login/login': typeof LoginLoginRoute
@@ -151,6 +165,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/_apiKey/api-key': typeof AppApiKeyApiKeyRoute
   '/_app/_apiKey/secrets': typeof AppApiKeySecretsRoute
+  '/_app/_mcp/mcp': typeof AppMcpMcpRoute
   '/_app/_admin/admin/orphans': typeof AppAdminAdminOrphansRoute
   '/_app/_admin/admin/projects': typeof AppAdminAdminProjectsRoute
   '/_app/_admin/admin/published': typeof AppAdminAdminPublishedRoute
@@ -167,6 +182,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/api-key'
     | '/secrets'
+    | '/mcp'
     | '/admin/orphans'
     | '/admin/projects'
     | '/admin/published'
@@ -181,6 +197,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/api-key'
     | '/secrets'
+    | '/mcp'
     | '/admin/orphans'
     | '/admin/projects'
     | '/admin/published'
@@ -192,6 +209,7 @@ export interface FileRouteTypes {
     | '/_welcome'
     | '/_app/_admin'
     | '/_app/_apiKey'
+    | '/_app/_mcp'
     | '/_app/apps'
     | '/_app/security'
     | '/_login/login'
@@ -200,6 +218,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/_apiKey/api-key'
     | '/_app/_apiKey/secrets'
+    | '/_app/_mcp/mcp'
     | '/_app/_admin/admin/orphans'
     | '/_app/_admin/admin/projects'
     | '/_app/_admin/admin/published'
@@ -256,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppApiKeyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/_mcp': {
+      id: '/_app/_mcp'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppMcpRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/apps': {
       id: '/_app/apps'
       path: '/apps'
@@ -304,6 +330,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/secrets'
       preLoaderRoute: typeof AppApiKeySecretsRouteImport
       parentRoute: typeof AppApiKeyRoute
+    }
+    '/_app/_mcp/mcp': {
+      id: '/_app/_mcp/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof AppMcpMcpRouteImport
+      parentRoute: typeof AppMcpRoute
     }
     '/_app/_admin/admin/orphans': {
       id: '/_app/_admin/admin/orphans'
@@ -368,9 +401,21 @@ const AppApiKeyRouteWithChildren = AppApiKeyRoute._addFileChildren(
   AppApiKeyRouteChildren,
 )
 
+interface AppMcpRouteChildren {
+  AppMcpMcpRoute: typeof AppMcpMcpRoute
+}
+
+const AppMcpRouteChildren: AppMcpRouteChildren = {
+  AppMcpMcpRoute: AppMcpMcpRoute,
+}
+
+const AppMcpRouteWithChildren =
+  AppMcpRoute._addFileChildren(AppMcpRouteChildren)
+
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppApiKeyRoute: typeof AppApiKeyRouteWithChildren
+  AppMcpRoute: typeof AppMcpRouteWithChildren
   AppAppsRoute: typeof AppAppsRoute
   AppSecurityRoute: typeof AppSecurityRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -379,6 +424,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppApiKeyRoute: AppApiKeyRouteWithChildren,
+  AppMcpRoute: AppMcpRouteWithChildren,
   AppAppsRoute: AppAppsRoute,
   AppSecurityRoute: AppSecurityRoute,
   AppIndexRoute: AppIndexRoute,

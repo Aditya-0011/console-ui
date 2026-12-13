@@ -8,7 +8,7 @@ The root administrative dashboard for managing the platform.
 
 ## Overview
 
-The console UI acts as the secure entry point and primary access dashboard for the platform. It interfaces with the `gateway` API to provide login mechanisms, manage generated API keys, and act as a central hub to navigate to other internal applications.
+The console UI acts as the secure entry point and primary access dashboard for the platform. It interfaces with the `gateway` API to provide login mechanisms, manage API keys and MCP access tokens, and act as a central hub to navigate to other internal applications.
 
 ## Architecture
 
@@ -18,7 +18,7 @@ This section explains the technologies and physical layout of the console UI.
 - **Package manager**: Managed and executed using `bun`
 - **Styling**: Styled with Tailwind CSS v4, utilizing `shadcn` tooling and `@base-ui/react` primitives
 - **State**: Uses `@tanstack/react-query` for asynchronous state management and `@tanstack/react-form` for complex form handling
-- **Data Grids**: Admin Users, Projects, Published Notes, Orphaned Data and the Security sessions list use `@tanstack/react-table` v9 through a shared `DataTable` component (sortable headers, pagination, a sort menu when headers are hidden on small screens). Users keeps its email, role, and status filters; Published Notes adds search and a user filter
+- **Data grids**: Admin Users, Projects, Published Notes, Orphaned Data and the Security sessions list use `@tanstack/react-table` v9 through a shared `DataTable` component (sortable headers, pagination, a sort menu when headers are hidden on small screens). Users keeps its email, role, and status filters; Published Notes adds search and a user filter
 - **Routing**: Client-side navigation handled by TanStack Router (file-based routes in `src/routes`)
 
 ### Project structure
@@ -36,9 +36,9 @@ This section outlines the capabilities of the console UI.
 
 - **Performance**: Bootstrapped with Vite and React 19 Compiler plugins for rendering performance.
 - **Design**: Built using `@base-ui/react` and Tailwind CSS, with a dark-only theme. Tables stack into cards below 1280px.
-- **Project icons**: Any Lucide icon can be picked for a project through a searchable icon picker (keyboard navigable, names as tooltips). Icons load through `lucide-react/dynamic`, so each icon is its own lazy chunk and the picker itself loads only when the project form opens. Unknown icon keys fall back to the Box icon.
 - **Reactive data**: Uses TanStack Query to provide caching, background data synchronization, and invalidation after mutations.
 - **Type-safe validation**: Forms validate on the client with `zod`; API responses are typed but not runtime-validated.
+- **Project icons**: Any Lucide icon can be picked for a project through a searchable icon picker (keyboard navigable, names as tooltips). Icons load through `lucide-react/dynamic`, so each icon is its own lazy chunk and the picker itself loads only when the project form opens. Unknown icon keys fall back to the Box icon.
 
 ## Platform routing
 
@@ -50,6 +50,7 @@ The console maps strictly to the platform's security boundaries:
 - `/`: A navigational hub linking to other secured platform modules (`/apps` redirects here)
 - `/security`: Password change, backup codes, and active sessions
 - `/api-key`: A dedicated interface to generate, view, rotate, and revoke API keys required by external portfolio frontends, and manage their allowed origins (`/secrets` redirects here)
+- `/mcp`: MCP Access, for users with Folio: the server URL, and personal access tokens with per-token permissions, an optional folder limit and an expiry
 - `/admin/users` and `/admin/projects`: Administrator-only user and project management, including per-tool permissions (for example Tools → Folio, Stencil, and Folio publishing nested under Folio) and per-user note quotas including the published-note limit. Deleting a user removes their data in every app first, and offers a retry if one app fails
 - `/admin/published`: Administrator-only list of every published Folio note across users, with search, sorting, a user filter (`?user=<id>`, linked from the Users page and the note quota dialog), open and unpublish actions
 - `/admin/orphans`: Administrator-only report of data an app still holds for user ids that no longer exist, with a purge per row
@@ -64,7 +65,7 @@ This section explains how to run the console UI locally.
 
 ### Configuration
 
-Export these variables directly in your shell environment (see `.env.sample`):
+Copy `.env.sample` to `.env` and fill in these variables. The build fails when a required one is missing or invalid.
 
 | Variable             | Description                                                                 | Required |
 | :------------------- | :-------------------------------------------------------------------------- | :------: |
@@ -78,6 +79,13 @@ Install dependencies and start the development server:
 ```bash
 bun install
 bun run dev
+```
+
+### Lint and type-check
+
+```bash
+bun run lint
+bunx --bun tsc -b
 ```
 
 ### Build for production
