@@ -92,13 +92,7 @@ export function canUseApiKey(identity: Identity | null): boolean {
 }
 
 export function canUseMcp(identity: Identity | null): boolean {
-  return (
-    isAdmin(identity) ||
-    Boolean(
-      identity?.projects.includes("tools") &&
-      identity.permissions?.includes("tools.folio"),
-    )
-  );
+  return (identity?.mcp_apps?.length ?? 0) > 0;
 }
 
 export function canPublishNotes(identity: Identity | null): boolean {
@@ -141,6 +135,7 @@ export function verifySession(): Promise<void> {
           projects: body.projects,
           permissions: body.permissions ?? [],
           must_change_password: body.must_change_password,
+          mcp_apps: body.mcp_apps ?? [],
         };
         signIn(identity);
       } else if (res.status === 401) {

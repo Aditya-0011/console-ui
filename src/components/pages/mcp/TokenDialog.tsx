@@ -5,7 +5,7 @@ import { Pencil, Plus, Save, X } from "lucide-react";
 
 import { useDataMutation } from "@/api/handler";
 import {
-  AccessTokenFormSchema,
+  accessTokenFormSchema,
   parseFolders,
   type AccessToken,
   type AccessTokenForm,
@@ -22,6 +22,8 @@ import {
   primaryButtonClass,
   submitButtonClass,
 } from "@/lib/styles";
+import { defaultScopes, folderScopes, usesFolders } from "@/lib/token-scopes";
+import type { McpApp } from "@/lib/types";
 
 import { IconTooltip } from "@/components/IconTooltip";
 import {
@@ -49,23 +51,32 @@ import {
 import { Input } from "@/components/ui/input";
 
 type TokenDialogProps = {
+  apps: McpApp[];
   token?: AccessToken;
   disabled?: boolean;
   onCreated?: (secret: string) => void;
 };
 
-function initialValues(token: AccessToken | undefined): AccessTokenForm {
+function initialValues(
+  token: AccessToken | undefined,
+  apps: readonly McpApp[],
+): AccessTokenForm {
   const folders = token?.folders ?? [];
   return {
     name: token?.name ?? "",
-    scopes: token?.scopes ?? ["folio.read"],
+    scopes: token?.scopes ?? defaultScopes(apps),
     limited: folders.length > 0,
     folders: folders.join("\n"),
     expires_in_days: 90,
   };
 }
 
-export function TokenDialog({ token, disabled, onCreated }: TokenDialogProps) {
+export function TokenDialog({
+  apps,
+  token,
+  disabled,
+  onCreated,
+}: TokenDialogProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -95,6 +106,7 @@ export function TokenDialog({ token, disabled, onCreated }: TokenDialogProps) {
       )}
       <DialogContent className={formDialogClass} showCloseButton={false}>
         <TokenForm
+          apps={apps}
           token={token}
           onCreated={onCreated}
           onDone={() => setOpen(false)}
@@ -105,10 +117,13 @@ export function TokenDialog({ token, disabled, onCreated }: TokenDialogProps) {
 }
 
 function TokenForm({
+  apps,
   token,
   onCreated,
   onDone,
-}: Pick<TokenDialogProps, "token" | "onCreated"> & { onDone: () => void }) {
+}: Pick<TokenDialogProps, "apps" | "token" | "onCreated"> & {
+  onDone: () => void;
+}) {
   const id = useId();
 
   const create = useDataMutation<
@@ -123,14 +138,21 @@ function TokenForm({
   );
   const isPending = create.isPending || update.isPending;
 
-  const { Field: FormField, handleSubmit } = useForm({
-    defaultValues: initialValues(token),
-    validators: { onSubmit: AccessTokenFormSchema },
+  const {
+    Field: FormField,
+    Subscribe,
+    handleSubmit,
+  } = useForm({
+    defaultValues: initialValues(token, apps),
+    validators: { onSubmit: accessTokenFormSchema(folderScopes(apps)) },
     onSubmit: async ({ value }) => {
       const body = {
         name: value.name.trim(),
         scopes: value.scopes,
-        folders: value.limited ? parseFolders(value.folders) : [],
+        folders:
+          value.limited && usesFolders(apps, value.scopes)
+            ? parseFolders(value.folders)
+            : [],
       };
       try {
         if (token) {
@@ -205,6 +227,7 @@ function TokenForm({
           name="scopes"
           children={(field) => (
             <ScopeFields
+              apps={apps}
               value={field.state.value}
               onChange={field.handleChange}
               errors={field.state.meta.errors}
@@ -213,25 +236,31 @@ function TokenForm({
           )}
         />
 
-        <FormField
-          name="limited"
-          children={(limited) => (
-            <FormField
-              name="folders"
-              children={(folders) => (
-                <FolderFields
-                  limited={limited.state.value}
-                  onLimitedChange={limited.handleChange}
-                  value={folders.state.value}
-                  onChange={folders.handleChange}
-                  onBlur={folders.handleBlur}
-                  errors={folders.state.meta.errors}
-                  disabled={isPending}
-                />
-              )}
-            />
-          )}
-        />
+        <Subscribe selector={(state) => usesFolders(apps, state.values.scopes)}>
+          {(showFolders) =>
+            showFolders && (
+              <FormField
+                name="limited"
+                children={(limited) => (
+                  <FormField
+                    name="folders"
+                    children={(folders) => (
+                      <FolderFields
+                        limited={limited.state.value}
+                        onLimitedChange={limited.handleChange}
+                        value={folders.state.value}
+                        onChange={folders.handleChange}
+                        onBlur={folders.handleBlur}
+                        errors={folders.state.meta.errors}
+                        disabled={isPending}
+                      />
+                    )}
+                  />
+                )}
+              />
+            )
+          }
+        </Subscribe>
 
         {!token && (
           <FormField

@@ -7,7 +7,7 @@ import { Check, Plug, TriangleAlert, X } from "lucide-react";
 import { useDataMutation, useDataQuery } from "@/api/handler";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  AccessTokenFormSchema,
+  accessTokenFormSchema,
   parseFolders,
   type ApproveConnectionRequest,
 } from "@/lib/objects";
@@ -16,8 +16,9 @@ import {
   inputClass,
   primaryButtonClass,
 } from "@/lib/styles";
-import { PUBLISH_SCOPE } from "@/lib/token-scopes";
+import { useMcpApps } from "@/hooks/use-mcp-apps";
 import type {
+  McpApp,
   ConnectDetails,
   ConnectRequest,
   ConnectResponse,
@@ -71,6 +72,7 @@ function Panel({
 export default function Connect() {
   const { request } = useSearch({ from: "/_app/connect" });
   const { canUseMcp } = useAuth();
+  const apps = useMcpApps();
   const { data, isLoading, error } = useDataQuery<
     ConnectRequest,
     ConnectDetails
@@ -87,8 +89,8 @@ export default function Connect() {
   if (!canUseMcp) {
     return (
       <Panel
-        title="Folio access needed"
-        text="Your account can't use Folio, so there is nothing to connect. Ask the administrator for access."
+        title="Access needed"
+        text="Your account can't use any MCP server, so there is nothing to connect. Ask the administrator for access."
       />
     );
   }
@@ -100,15 +102,24 @@ export default function Connect() {
       />
     );
   }
-  if (isLoading) return <Loading content="request" />;
-  if (!request || error || !data) {
+  if (isLoading || apps.isLoading) return <Loading content="request" />;
+  if (!request || error || !data || apps.isError || !apps.data) {
     return (
       <Panel
         title="Can't connect"
         text={
-          error?.message ??
+          (error ?? apps.error)?.message ??
           "This link is incomplete. Start again from the app you want to connect."
         }
+      />
+    );
+  }
+  const app = apps.data.apps.find((entry) => entry.name === data.app);
+  if (!app) {
+    return (
+      <Panel
+        title={`${data.app_title} access needed`}
+        text={`${data.name} asked for ${data.app_title}, which your account can't use. Ask the administrator for access.`}
       />
     );
   }
@@ -117,6 +128,7 @@ export default function Connect() {
       key={request}
       request={request}
       details={data}
+      app={app}
       onFinished={setFinished}
     />
   );
@@ -125,10 +137,12 @@ export default function Connect() {
 function ConsentForm({
   request,
   details,
+  app,
   onFinished,
 }: {
   request: string;
   details: ConnectDetails;
+  app: McpApp;
   onFinished: (result: "approved" | "declined") => void;
 }) {
   const { identity } = useAuth();
@@ -150,23 +164,35 @@ function ConsentForm({
     if (!UNSAFE_SCHEME.test(url)) window.location.assign(url);
   };
 
-  const requested = details.scopes.filter((scope) => scope !== PUBLISH_SCOPE);
+  const showFolders = app.folders;
+  const requested = details.scopes.filter((scope) =>
+    app.scopes.some(
+      (entry) => entry.value === scope && entry.available && !entry.by_hand,
+    ),
+  );
+  const fallback = app.scopes.find((entry) => entry.available);
   const { Field: FormField, handleSubmit } = useForm({
     defaultValues: {
       name: details.name,
-      scopes: requested.length > 0 ? requested : ["folio.read"],
+      scopes:
+        requested.length > 0 ? requested : fallback ? [fallback.value] : [],
       limited: false,
       folders: "",
       expires_in_days: 90 as number,
     },
-    validators: { onSubmit: AccessTokenFormSchema },
+    validators: {
+      onSubmit: accessTokenFormSchema(
+        showFolders ? app.scopes.map((s) => s.value) : [],
+      ),
+    },
     onSubmit: async ({ value }) => {
       try {
         const response = await approve.mutateAsync({
           request,
           name: value.name.trim(),
           scopes: value.scopes,
-          folders: value.limited ? parseFolders(value.folders) : [],
+          folders:
+            showFolders && value.limited ? parseFolders(value.folders) : [],
           expires_in_days: value.expires_in_days,
         });
         leave(response.redirect_url, "approved");
@@ -196,9 +222,9 @@ function ConsentForm({
       title={`Connect ${details.name}?`}
       text={
         <>
-          It wants to use your Folio notes as{" "}
+          It wants to use {app.subject} as{" "}
           <span className="text-white">{identity?.email ?? "you"}</span>.
-          Encrypted notes stay out of reach.
+          {app.notice && ` ${app.notice}`}
         </>
       }
     >
@@ -257,6 +283,7 @@ function ConsentForm({
             name="scopes"
             children={(field) => (
               <ScopeFields
+                apps={[app]}
                 value={field.state.value}
                 onChange={field.handleChange}
                 errors={field.state.meta.errors}
@@ -264,25 +291,27 @@ function ConsentForm({
               />
             )}
           />
-          <FormField
-            name="limited"
-            children={(limited) => (
-              <FormField
-                name="folders"
-                children={(folders) => (
-                  <FolderFields
-                    limited={limited.state.value}
-                    onLimitedChange={limited.handleChange}
-                    value={folders.state.value}
-                    onChange={folders.handleChange}
-                    onBlur={folders.handleBlur}
-                    errors={folders.state.meta.errors}
-                    disabled={isPending}
-                  />
-                )}
-              />
-            )}
-          />
+          {showFolders && (
+            <FormField
+              name="limited"
+              children={(limited) => (
+                <FormField
+                  name="folders"
+                  children={(folders) => (
+                    <FolderFields
+                      limited={limited.state.value}
+                      onLimitedChange={limited.handleChange}
+                      value={folders.state.value}
+                      onChange={folders.handleChange}
+                      onBlur={folders.handleBlur}
+                      errors={folders.state.meta.errors}
+                      disabled={isPending}
+                    />
+                  )}
+                />
+              )}
+            />
+          )}
           <FormField
             name="expires_in_days"
             children={(field) => (

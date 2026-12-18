@@ -117,35 +117,40 @@ export function parseFolders(text: string): string[] {
   return [...new Set(folders)];
 }
 
-export const AccessTokenFormSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(1, "Name is required")
-      .max(60, "Name can be at most 60 characters long"),
-    scopes: z.array(z.string()).min(1, "Choose at least one permission"),
-    limited: z.boolean(),
-    folders: z.string(),
-    expires_in_days: z.number(),
-  })
-  .superRefine((value, ctx) => {
-    if (!value.limited) return;
-    const folders = parseFolders(value.folders);
-    const invalid = folders.find(
-      (folder) => folder.length > 255 || !FOLDER_PATTERN.test(folder),
-    );
-    const message =
-      folders.length === 0
-        ? "Enter at least one folder, or allow all folders"
-        : folders.length > MAX_TOKEN_FOLDERS
-          ? `At most ${MAX_TOKEN_FOLDERS} folders`
-          : invalid
-            ? `"${invalid}" isn't a valid folder path`
-            : null;
-    if (message) ctx.addIssue({ code: "custom", path: ["folders"], message });
-  });
-export type AccessTokenForm = z.infer<typeof AccessTokenFormSchema>;
+export const accessTokenFormSchema = (folderScopes: readonly string[]) =>
+  z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, "Name is required")
+        .max(60, "Name can be at most 60 characters long"),
+      scopes: z.array(z.string()).min(1, "Choose at least one permission"),
+      limited: z.boolean(),
+      folders: z.string(),
+      expires_in_days: z.number(),
+    })
+    .superRefine((value, ctx) => {
+      if (
+        !value.limited ||
+        !value.scopes.some((scope) => folderScopes.includes(scope))
+      )
+        return;
+      const folders = parseFolders(value.folders);
+      const invalid = folders.find(
+        (folder) => folder.length > 255 || !FOLDER_PATTERN.test(folder),
+      );
+      const message =
+        folders.length === 0
+          ? "Enter at least one folder, or allow all folders"
+          : folders.length > MAX_TOKEN_FOLDERS
+            ? `At most ${MAX_TOKEN_FOLDERS} folders`
+            : invalid
+              ? `"${invalid}" isn't a valid folder path`
+              : null;
+      if (message) ctx.addIssue({ code: "custom", path: ["folders"], message });
+    });
+export type AccessTokenForm = z.infer<ReturnType<typeof accessTokenFormSchema>>;
 export type CreateAccessTokenRequest = {
   name: string;
   scopes: string[];

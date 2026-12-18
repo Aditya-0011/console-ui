@@ -35,6 +35,8 @@ export type Identity = {
   /** Slugs of the projects this user can open. */
   projects: string[];
   permissions?: string[];
+  /** MCP servers this account can use, from the gateway. */
+  mcp_apps?: string[];
 };
 
 export type SessionIdentity = Identity & { session_id: string };
@@ -109,7 +111,27 @@ export type AccessToken = {
   last_used_at?: GrpcTimestamp;
 };
 export type ConnectRequest = { request: string };
+export type McpScope = {
+  value: string;
+  label: string;
+  description: string;
+  by_hand: boolean;
+  available: boolean;
+  missing?: string;
+};
+export type McpApp = {
+  name: string;
+  title: string;
+  subject: string;
+  notice?: string;
+  url: string;
+  folders: boolean;
+  scopes: McpScope[];
+};
+export type McpAppsResponse = { apps: McpApp[] };
 export type ConnectDetails = {
+  app: string;
+  app_title: string;
   name: string;
   client_host?: string;
   redirect_kind: "web" | "local" | "app";

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useDataMutation, useDataQuery } from "@/api/handler";
+import { useMcpApps } from "@/hooks/use-mcp-apps";
 import {
   MAX_ACCESS_TOKENS,
   type AccessTokensResponse,
@@ -16,6 +17,7 @@ import { Loading } from "@/components/Loading";
 import { Error } from "@/components/Error";
 
 export default function Mcp() {
+  const mcpApps = useMcpApps();
   const { data, isLoading, isError, refetch, dataUpdatedAt } = useDataQuery<
     null,
     AccessTokensResponse
@@ -32,13 +34,23 @@ export default function Mcp() {
       toast.success(response.message || "Access revoked"),
   });
 
-  if (isLoading) {
+  if (isLoading || mcpApps.isLoading) {
     return <Loading content="tokens" />;
   }
 
-  if (isError || !data) {
-    return <Error content="tokens" onRetry={() => void refetch()} />;
+  if (isError || !data || mcpApps.isError || !mcpApps.data) {
+    return (
+      <Error
+        content="tokens"
+        onRetry={() => {
+          void refetch();
+          void mcpApps.refetch();
+        }}
+      />
+    );
   }
+
+  const apps = mcpApps.data.apps;
 
   const tokens = data.tokens ?? [];
 
@@ -48,15 +60,17 @@ export default function Mcp() {
         <div>
           <h1 className="text-2xl font-semibold sm:text-3xl">MCP Access</h1>
           <p className="text-muted-foreground mt-1 text-xs">
-            Let AI assistants work with your Folio notes
+            Let AI assistants work with{" "}
+            {apps.map((app) => app.subject).join(" and ")}
           </p>
         </div>
         <TokenDialog
+          apps={apps}
           disabled={tokens.length >= MAX_ACCESS_TOKENS}
           onCreated={setSecret}
         />
       </div>
-      <Connection />
+      <Connection apps={apps} />
       {tokens.length === 0 ? (
         <p className="text-muted-foreground py-6 text-center text-sm">
           Nothing connected yet. Apps you connect and tokens you create appear
@@ -64,6 +78,7 @@ export default function Mcp() {
         </p>
       ) : (
         <TokenList
+          apps={apps}
           tokens={tokens}
           now={dataUpdatedAt}
           isRevoking={isRevoking}

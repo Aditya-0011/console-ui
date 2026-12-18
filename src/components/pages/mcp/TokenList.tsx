@@ -2,13 +2,15 @@ import { Ban } from "lucide-react";
 
 import { type AccessToken } from "@/lib/objects";
 import { formatTimestamp, grpcTimeMillis } from "@/lib/time";
-import { scopeLabel } from "@/lib/token-scopes";
+import { scopeLabel, usesFolders } from "@/lib/token-scopes";
+import type { McpApp } from "@/lib/types";
 
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { StatusPill } from "@/components/StatusPill";
 import { TokenDialog } from "@/components/pages/mcp/TokenDialog";
 
 type TokenListProps = {
+  apps: McpApp[];
   tokens: AccessToken[];
   now: number;
   isRevoking: boolean;
@@ -16,6 +18,7 @@ type TokenListProps = {
 };
 
 export function TokenList({
+  apps,
   tokens,
   now,
   isRevoking,
@@ -52,15 +55,17 @@ export function TokenList({
               <div className="flex flex-wrap gap-1.5">
                 {token.scopes.map((scope) => (
                   <StatusPill key={scope} tone="accent">
-                    {scopeLabel(scope)}
+                    {scopeLabel(apps, scope)}
                   </StatusPill>
                 ))}
               </div>
-              <p className="text-muted-foreground text-xs wrap-anywhere">
-                {folders.length > 0
-                  ? `Only in ${folders.join(", ")}`
-                  : "All folders"}
-              </p>
+              {usesFolders(apps, token.scopes) && (
+                <p className="text-muted-foreground text-xs wrap-anywhere">
+                  {folders.length > 0
+                    ? `Only in ${folders.join(", ")}`
+                    : "All folders"}
+                </p>
+              )}
               <p className="text-muted-foreground text-xs">
                 {expired ? "Expired" : "Expires"}{" "}
                 {formatTimestamp(token.expires_at)} ·{" "}
@@ -70,7 +75,7 @@ export function TokenList({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {!expired && <TokenDialog token={token} />}
+              {!expired && <TokenDialog apps={apps} token={token} />}
               <ConfirmButton
                 label={connected ? "Disconnect App" : "Revoke Token"}
                 ariaLabel={`${connected ? "Disconnect" : "Revoke"} ${token.name}`}

@@ -1,13 +1,13 @@
 import { useId } from "react";
 
-import { useAuth } from "@/contexts/AuthContext";
 import { TOKEN_EXPIRY_DAYS } from "@/lib/objects";
 import {
   inputClass,
   selectContentClass,
   selectTriggerClass,
 } from "@/lib/styles";
-import { PUBLISH_SCOPE, TOKEN_SCOPES } from "@/lib/token-scopes";
+import { allScopes } from "@/lib/token-scopes";
+import type { McpApp } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 type FieldErrors = ({ message?: string } | undefined)[];
 
 type ScopeFieldsProps = {
+  apps: readonly McpApp[];
   value: string[];
   onChange: (value: string[]) => void;
   errors: FieldErrors;
@@ -39,55 +40,69 @@ type ScopeFieldsProps = {
 };
 
 export function ScopeFields({
+  apps,
   value,
   onChange,
   errors,
   disabled,
 }: ScopeFieldsProps) {
   const id = useId();
-  const { canPublishNotes } = useAuth();
+  const known = allScopes(apps);
 
   return (
     <FieldSet>
       <FieldLegend variant="label">Permissions</FieldLegend>
-      <ul className="flex flex-col gap-3">
-        {TOKEN_SCOPES.map((scope) => {
-          const checked = value.includes(scope.value);
-          const blocked = scope.value === PUBLISH_SCOPE && !canPublishNotes;
-          const scopeId = `${id}-${scope.value}`;
-          return (
-            <li key={scope.value} className="flex items-start gap-3">
-              <Checkbox
-                id={scopeId}
-                className="mt-0.5"
-                checked={checked}
-                onCheckedChange={(next) =>
-                  onChange(
-                    TOKEN_SCOPES.map((entry) => entry.value).filter((entry) =>
-                      entry === scope.value ? next : value.includes(entry),
-                    ),
-                  )
-                }
-                disabled={disabled || (blocked && !checked)}
-              />
-              <label
-                htmlFor={scopeId}
-                className={cn(
-                  "flex min-w-0 flex-1 flex-col text-sm",
-                  blocked && "text-muted-foreground",
-                )}
-              >
-                {scope.label}
-                <span className="text-muted-foreground text-xs">
-                  {blocked
-                    ? "Your account can't publish notes"
-                    : scope.description}
-                </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-col gap-4">
+        {apps.map((app) => (
+          <div key={app.name} className="flex flex-col gap-3">
+            {apps.length > 1 && (
+              <span className="text-muted-foreground text-xs font-medium">
+                {app.title}
+              </span>
+            )}
+            <ul className="flex flex-col gap-3">
+              {app.scopes.map((scope) => {
+                const checked = value.includes(scope.value);
+                const blocked = !scope.available;
+                const scopeId = `${id}-${scope.value}`;
+                return (
+                  <li key={scope.value} className="flex items-start gap-3">
+                    <Checkbox
+                      id={scopeId}
+                      className="mt-0.5"
+                      checked={checked}
+                      onCheckedChange={(next) =>
+                        onChange(
+                          known.filter((entry) =>
+                            entry === scope.value
+                              ? next
+                              : value.includes(entry),
+                          ),
+                        )
+                      }
+                      disabled={disabled || (blocked && !checked)}
+                    />
+                    <label
+                      htmlFor={scopeId}
+                      className={cn(
+                        "flex min-w-0 flex-1 flex-col text-sm",
+                        blocked && "text-muted-foreground",
+                      )}
+                    >
+                      {scope.label}
+                      <span className="text-muted-foreground text-xs">
+                        {blocked
+                          ? (scope.missing ?? "Your account can't use this")
+                          : scope.description}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
       {errors.length > 0 && <FieldError errors={errors} />}
     </FieldSet>
   );
