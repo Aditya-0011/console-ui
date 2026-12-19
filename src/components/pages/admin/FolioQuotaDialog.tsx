@@ -110,7 +110,7 @@ function UsageBar({
       value={max > 0 ? Math.min(100, (used / max) * 100) : 0}
       aria-valuetext={text}
       className={cn(
-        "gap-2 [&_[data-slot=progress-track]]:bg-white/10",
+        "gap-2 **:data-[slot=progress-track]:bg-white/10",
         usageTone(used, max),
       )}
     >
@@ -277,7 +277,7 @@ function QuotaForm({
                 {isBelowUsage && (
                   <FieldDescription
                     id={`quota-notes-${user.id}-hint`}
-                    className="text-xs text-amber-500"
+                    className="text-xs/normal text-amber-500"
                   >
                     Below current usage: no new notes until some are deleted.
                   </FieldDescription>
@@ -320,7 +320,7 @@ function QuotaForm({
                 {isBelowUsage && (
                   <FieldDescription
                     id={`quota-size-${user.id}-hint`}
-                    className="text-xs text-amber-500"
+                    className="text-xs/normal text-amber-500"
                   >
                     Below current usage: saving larger notes will fail.
                   </FieldDescription>
@@ -364,7 +364,7 @@ function QuotaForm({
                 <FieldDescription
                   id={`quota-published-${user.id}-hint`}
                   className={cn(
-                    "text-xs",
+                    "text-xs/normal",
                     isBelowUsage && !isInvalid && "text-amber-500",
                   )}
                 >

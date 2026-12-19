@@ -76,7 +76,7 @@ export function Origins({ saved, isSaving, onSave }: OriginsProps) {
         <h2 id="origins-heading" className="text-xl font-medium">
           Allowed domains
         </h2>
-        <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+        <p className="text-muted-foreground mt-1 text-sm/relaxed">
           Browsers may call the API with your key only from these sites.
           Server-side calls don't need an entry. A key used in the browser is
           visible to visitors, so it can only read your public content and send

@@ -80,7 +80,7 @@ export function ChangePassword() {
   return (
     <Card className="bg-muted/5 ring ring-white/10">
       <CardHeader>
-        <CardTitle className="text-lg leading-tight font-semibold tracking-tight">
+        <CardTitle className="text-lg/tight font-semibold tracking-tight">
           <h2>Change password</h2>
         </CardTitle>
         <CardDescription>

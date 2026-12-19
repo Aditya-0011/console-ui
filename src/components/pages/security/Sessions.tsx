@@ -256,7 +256,7 @@ export function Sessions() {
   return (
     <Card className="bg-muted/5 ring ring-white/10">
       <CardHeader>
-        <CardTitle className="text-lg leading-tight font-semibold tracking-tight">
+        <CardTitle className="text-lg/tight font-semibold tracking-tight">
           <h2>Signed-In Devices</h2>
         </CardTitle>
         <CardDescription>

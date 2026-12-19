@@ -37,7 +37,7 @@ export function Display({
     <section className="flex w-full max-w-lg flex-col items-center gap-6">
       <div className="text-center">
         <h2 className="text-xl font-medium">Portfolio key</h2>
-        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+        <p className="text-muted-foreground mt-2 text-sm/relaxed">
           Send it in the <Code>X-API-KEY</Code> header to read your Manager
           content (<Code>/user/details</Code>, <Code>/technology/list</Code>,{" "}
           <Code>/project/list</Code>, <Code>/experience/list</Code>) and to post

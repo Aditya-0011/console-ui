@@ -54,7 +54,7 @@ export function List({ projects }: { projects: Project[] }) {
           project.status === ProjectStatus.Maintenance && !isAdmin;
         const header = (
           <CardHeader className="p-4">
-            <CardTitle className="flex items-center gap-2 text-lg leading-tight font-semibold tracking-tight">
+            <CardTitle className="flex items-center gap-2 text-lg/tight font-semibold tracking-tight">
               <ProjectIcon
                 name={project.icon}
                 className="size-5 text-lime-500"
@@ -69,7 +69,7 @@ export function List({ projects }: { projects: Project[] }) {
               )}
             </CardTitle>
             {project.description && (
-              <CardDescription className="text-muted-foreground text-sm leading-tight">
+              <CardDescription className="text-muted-foreground text-sm/tight">
                 {project.description}
               </CardDescription>
             )}
